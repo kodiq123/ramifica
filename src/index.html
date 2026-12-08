@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ramifica — mapas mentais para apresentar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M9 16h5q3 0 3-3V9q0-2 2-2h4M17 16v7q0 2 2 2h4M14 16h9' stroke='%23ffd23f' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='16' r='3' fill='%23ff4d5e'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#111111; --fg:#ffffff; --muted:#9a9a9a; --ui:#1b1b1b; --ui2:#232323; --bd:#2e2e2e; --accent:#ffd23f;
+  --font: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+[hidden]{display:none !important}
+
+/* ---------- palco ---------- */
+#stage{position:fixed;inset:0;cursor:grab;touch-action:none;overflow:hidden}
+#stage.panning{cursor:grabbing}
+body.idle, body.idle *{cursor:none !important}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#links{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#links path{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+#nodes{position:absolute;left:0;top:0}
+
+/* ---------- tópicos ---------- */
+.node{position:absolute;left:0;top:0;width:max-content;padding:6px 10px;border-radius:12px;cursor:pointer;user-select:none;-webkit-user-select:none;will-change:transform,opacity}
+.node .body{display:flex;flex-direction:column;align-items:flex-start}
+.node .txt{max-width:32ch;font-size:19px;line-height:1.38;font-weight:500;overflow-wrap:anywhere;color:#f2f2f2;min-height:1.38em}
+.node.d1 .txt{font-size:23px;font-weight:650;color:#fff}
+.node .txt b{font-weight:800;color:#fff}
+.node.d1 .txt b, .node.d0 .txt b{font-weight:900}
+.node .txt mark{background:#ffe14a;color:#111;padding:0 .18em;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.node .txt:empty::before{content:"Novo tópico";opacity:.35}
+.node .tag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.07em;padding:4px 10px 3px;border-radius:999px;margin-bottom:7px;line-height:1.2;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.node .imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;max-width:500px}
+.node .imgs img{display:block;border-radius:10px;object-fit:cover;cursor:zoom-in;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 6px 22px rgba(0,0,0,.45);background:#1c1c1c}
+.node .lnk{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;font-weight:600;color:#a8a8a8;padding:3px 10px 3px 8px;border-radius:999px;border:1px solid #333;background:rgba(255,255,255,.03);cursor:pointer}
+.node .lnk:hover{color:#fff;border-color:#555}
+.node .lnk svg{width:13px;height:13px}
+
+.node.d0{padding:10px;text-align:center}
+.node.d0 .body{align-items:center}
+.node.d0 .txt{font-size:31px;font-weight:800;max-width:460px;text-align:center;margin-top:18px;line-height:1.2;color:#fff}
+.node.d0 .txt:empty::before{content:"Tema central"}
+.node.d0 .cover{display:block;width:460px;height:259px;border-radius:24px;object-fit:cover;cursor:zoom-in;
+  box-shadow:0 0 0 1px rgba(255,255,255,.12),0 0 28px rgba(255,255,255,.16),0 0 80px rgba(140,170,255,.14)}
+.node.d0 .cover-ph{width:460px;height:259px;border-radius:24px;border:2px dashed #3a3a3a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#777;font-size:15px;background:rgba(255,255,255,.02)}
+.node.d0 .cover-ph:hover{border-color:#666;color:#bbb}
+.node.d0 .cover-ph svg{width:34px;height:34px;opacity:.7}
+.node.d0 .imgs{display:none}
+
+.tog{position:absolute;right:-36px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:50%;border:2.5px solid var(--c);background:#111;color:var(--c);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font-size:12px;font-weight:800;line-height:1;transition:opacity .18s,transform .18s,background .18s;z-index:2}
+.tog svg{width:14px;height:14px;transition:transform .2s}
+.tog:hover{background:color-mix(in srgb,var(--c) 22%,#111)}
+.node.open .tog{opacity:0}
+.node.open:hover .tog{opacity:1}
+.node.open .tog svg{transform:rotate(180deg)}
+.node:not(.kids) .tog{display:none}
+
+body.edit .node.sel{background:rgba(255,255,255,.06);box-shadow:0 0 0 2px rgba(255,255,255,.38)}
+.node.editing{background:rgba(255,255,255,.09) !important;box-shadow:0 0 0 2px var(--accent) !important;cursor:text}
+.node.editing .txt{outline:none;cursor:text;user-select:text;-webkit-user-select:text;caret-color:var(--accent)}
+.node.drop-child{box-shadow:0 0 0 3px var(--accent) !important;background:rgba(255,210,63,.08)}
+.node.dragging{opacity:.35 !important}
+body.present .cover-ph{display:none !important}
+body.present .node{cursor:default}
+body.present .node.kids{cursor:pointer}
+
+#dropLine{position:fixed;height:4px;border-radius:4px;background:var(--accent);pointer-events:none;z-index:50;box-shadow:0 0 10px rgba(255,210,63,.6)}
+#ghost{position:fixed;pointer-events:none;z-index:60;background:#222;border:1px solid #444;color:#fff;padding:6px 12px;border-radius:10px;font-size:14px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+
+/* ---------- interface ---------- */
+.ui{position:fixed;z-index:20}
+.btn{display:inline-flex;align-items:center;gap:7px;background:rgba(28,28,28,.88);border:1px solid var(--bd);color:#ddd;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:500;cursor:pointer;backdrop-filter:blur(8px);white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.btn:hover{background:#2a2a2a;border-color:#444;color:#fff}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.icon{padding:8px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#111;font-weight:700}
+.btn.primary:hover{background:#ffdc5c}
+.btn.danger{background:#3a1416;border-color:#6b2328;color:#ffb3b6}
+.btn.danger:hover{background:#5a1a1e;color:#fff}
+.btn.small{padding:6px 10px;font-size:12.5px}
+.btn:disabled{opacity:.4;cursor:default}
+
+#topbar{top:14px;left:14px;right:14px;display:flex;align-items:center;gap:8px;pointer-events:none}
+#topbar > *{pointer-events:auto}
+#brand{display:flex;align-items:center;gap:9px;padding:6px 12px 6px 8px;border-radius:12px;background:rgba(28,28,28,.88);border:1px solid var(--bd);backdrop-filter:blur(8px)}
+#brand .logo{width:26px;height:26px}
+#brand .app{font-weight:800;font-size:15px;letter-spacing:.01em}
+#mapName{max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#bbb;font-size:13.5px;cursor:pointer;padding:3px 7px;border-radius:7px;border-left:1px solid #333;margin-left:2px}
+#mapName:hover{background:#2a2a2a;color:#fff}
+#topbar .sp{flex:1}
+#saveState{font-size:12px;color:#7d7d7d;padding:0 6px;pointer-events:none;white-space:nowrap}
+#saveState.err{color:#ff8a8a}
+
+#corner{right:14px;bottom:14px;display:flex;gap:6px;transition:opacity .3s}
+#leftCorner{left:14px;bottom:14px;display:flex;gap:6px;align-items:center}
+#hintBar{font-size:12px;color:#6f6f6f;margin-left:8px;white-space:nowrap}
+#hintBar b{color:#9a9a9a;font-weight:600}
+body.present #corner{opacity:.12}
+body.present #corner:hover{opacity:1}
+body.present .edit-only{display:none !important}
+body.has-panel #corner{right:340px}
+
+/* painel lateral */
+#panel{top:66px;right:14px;bottom:14px;width:312px;background:rgba(24,24,24,.96);border:1px solid var(--bd);border-radius:14px;overflow-y:auto;padding:0 0 14px;backdrop-filter:blur(10px)}
+#panel::-webkit-scrollbar{width:8px}#panel::-webkit-scrollbar-thumb{background:#333;border-radius:8px}
+.p-head{position:sticky;top:0;background:rgba(24,24,24,.98);display:flex;align-items:center;justify-content:space-between;padding:13px 14px 11px;border-bottom:1px solid #2a2a2a;font-weight:700;font-size:14px;z-index:1}
+.x{background:none;border:none;color:#888;font-size:20px;cursor:pointer;line-height:1;padding:2px 6px;border-radius:6px}
+.x:hover{color:#fff;background:#2c2c2c}
+.p-sec{padding:12px 14px 4px;border-bottom:1px solid #232323}
+.p-sec:last-child{border-bottom:none}
+.p-title{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8a8a8a;margin-bottom:9px}
+.p-prev{font-size:14px;line-height:1.4;color:#ddd;margin-bottom:9px;max-height:90px;overflow:hidden}
+.p-prev mark{background:#ffe14a;color:#111;padding:0 .15em;border-radius:3px}
+.p-hint{font-size:11.5px;color:#777;line-height:1.45;margin:8px 0 8px}
+.p-hint mark{background:#ffe14a;color:#111;padding:0 .2em;border-radius:3px}
+.sw{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:10px}
+.sw button{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;outline:none}
+.sw button.on{box-shadow:0 0 0 2px #111,0 0 0 4px #fff}
+.sw button.auto{background:conic-gradient(#ff4d5e,#ffd23f,#a66bff,#ff7f6e,#ff9a1f,#22c9b7,#ff4d5e);}
+.sw input[type=color]{width:30px;height:28px;border:none;background:none;padding:0;cursor:pointer}
+.row{display:flex;gap:7px;align-items:center;margin-bottom:9px}
+.inp{width:100%;background:#141414;border:1px solid #333;color:#eee;border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;outline:none}
+.inp:focus{border-color:#666}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+.presets button{border:none;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.06em;padding:5px 10px;cursor:pointer}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+.thumb{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#1c1c1c}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .tb{position:absolute;top:3px;display:flex;gap:3px;right:3px}
+.thumb .tb button{width:22px;height:22px;border-radius:6px;border:none;background:rgba(0,0,0,.7);color:#fff;cursor:pointer;font-size:13px;line-height:1;padding:0}
+.thumb .tb button:hover{background:#c22}
+.thumb .tb button.mv:hover{background:#444}
+.lk{display:flex;align-items:center;gap:6px;background:#1a1a1a;border:1px solid #2b2b2b;border-radius:8px;padding:6px 6px 6px 9px;margin-bottom:6px;font-size:12.5px}
+.lk .t{flex:1;min-width:0}
+.lk .t div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk .t .u{color:#777;font-size:11px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.drophere{border:1.5px dashed #3a3a3a;border-radius:10px;padding:10px;text-align:center;font-size:12px;color:#777;margin-bottom:10px}
+.drophere.over{border-color:var(--accent);color:var(--accent)}
+
+/* barra de formatação */
+#fmt{display:flex;gap:4px;padding:5px;background:#1f1f1f;border:1px solid #3a3a3a;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:40}
+#fmt button{background:#2a2a2a;border:none;color:#eee;border-radius:7px;padding:6px 10px;font-size:13px;cursor:pointer;font-weight:600}
+#fmt button:hover{background:#3a3a3a}
+#fmt .mk{background:#ffe14a;color:#111}
+#fmt .mk:hover{background:#ffea7a}
+
+/* popover de links */
+#linkPop{z-index:45;background:#1d1d1d;border:1px solid #3a3a3a;border-radius:12px;padding:8px;min-width:240px;max-width:360px;box-shadow:0 12px 36px rgba(0,0,0,.6)}
+#linkPop .h{font-size:11px;font-weight:800;letter-spacing:.08em;color:#888;padding:4px 8px 8px;text-transform:uppercase}
+#linkPop a{display:block;color:#eee;text-decoration:none;padding:8px 10px;border-radius:8px;font-size:14px}
+#linkPop a:hover{background:#2c2c2c}
+#linkPop a small{display:block;color:#7b7b7b;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* lightbox */
+#lb{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;animation:fade .2s;overflow:hidden;cursor:default}
+#lb img{max-width:90vw;max-height:86vh;border-radius:12px;box-shadow:0 20px 80px rgba(0,0,0,.6);transform-origin:0 0;user-select:none;-webkit-user-drag:none;position:absolute;left:0;top:0}
+#lb .nav{position:absolute;top:50%;margin-top:-28px;width:56px;height:56px;border-radius:50%;border:1px solid #444;background:rgba(30,30,30,.8);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}
+#lb .nav:hover{background:#333}
+#lb .nav svg{width:26px;height:26px}
+#lb .prev{left:24px}#lb .next{right:24px}
+#lb .cnt{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:14px;font-weight:600;color:#ddd;background:rgba(30,30,30,.85);padding:6px 14px;border-radius:999px;z-index:2}
+#lb .close{position:absolute;top:18px;right:18px;z-index:2}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* diálogos */
+.back{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;animation:fade .15s}
+.dlg{background:#1b1b1b;border:1px solid #333;border-radius:16px;width:min(520px,92vw);max-height:88vh;overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+.dlg.wide{width:min(720px,94vw)}
+.dlg h2{margin:0;font-size:17px;padding:18px 20px 6px}
+.dlg .c{padding:8px 20px 6px;font-size:14px;line-height:1.55;color:#ccc}
+.dlg .c p{margin:0 0 10px}
+.dlg .a{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 18px}
+.dlg textarea{width:100%;min-height:260px;background:#121212;border:1px solid #333;border-radius:10px;color:#eee;font:13.5px/1.5 Consolas,"Cascadia Mono",monospace;padding:12px;outline:none;resize:vertical;tab-size:4}
+.dlg textarea:focus{border-color:#555}
+.dlg label.opt{display:flex;gap:8px;align-items:center;margin:8px 0;cursor:pointer}
+.warn{display:flex;gap:10px;background:#2a2110;border:1px solid #5a4516;color:#f3d89a;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin:0 0 12px}
+.warn b{color:#ffe7a8}
+kbd{display:inline-block;background:#2a2a2a;border:1px solid #444;border-bottom-width:2px;border-radius:5px;padding:1px 6px;font:12px var(--font);color:#eee;min-width:20px;text-align:center}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;font-size:13.5px}
+
+/* gaveta de mapas */
+#drawer{position:fixed;top:0;left:0;bottom:0;width:380px;z-index:80;background:#181818;border-right:1px solid #2c2c2c;box-shadow:20px 0 60px rgba(0,0,0,.5);display:flex;flex-direction:column;animation:slide .2s}
+@keyframes slide{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+#drawer .dh{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 10px;font-weight:800;font-size:16px}
+#drawer .db{padding:0 14px 14px;overflow-y:auto;flex:1}
+.mapItem{border:1px solid #2a2a2a;background:#1e1e1e;border-radius:12px;padding:11px 12px;margin-bottom:8px;cursor:pointer}
+.mapItem:hover{border-color:#444}
+.mapItem.cur{border-color:var(--accent)}
+.mapItem .n{font-weight:700;font-size:14px;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mapItem .m{font-size:11.5px;color:#7a7a7a}
+.mapItem .ma{display:flex;gap:5px;margin-top:9px}
+.mapItem .ma button{background:#262626;border:1px solid #333;color:#bbb;border-radius:7px;font-size:11.5px;padding:4px 8px;cursor:pointer}
+.mapItem .ma button:hover{color:#fff;border-color:#555}
+.mapItem .ma button.del:hover{background:#5a1a1e;border-color:#8a2a30}
+
+/* avisos */
+#toasts{left:50%;transform:translateX(-50%);bottom:70px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:120}
+.toast{background:#262626;border:1px solid #3c3c3c;color:#eee;padding:10px 16px;border-radius:10px;font-size:13.5px;box-shadow:0 8px 30px rgba(0,0,0,.5);animation:fade .2s;max-width:80vw;text-align:center}
+#banner{left:50%;transform:translateX(-50%);bottom:64px;max-width:640px;width:calc(100% - 40px);z-index:25}
+#banner .warn{margin:0;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#presHint{left:50%;top:22px;transform:translateX(-50%);background:rgba(30,30,30,.85);border:1px solid #333;border-radius:999px;padding:8px 16px;font-size:13px;color:#ccc;transition:opacity .6s;pointer-events:none}
+#zoomInfo{font-size:12px;color:#777;min-width:44px;text-align:center;align-self:center}
+</style>
+</head>
+<body class="edit">
+
+<div id="stage">
+  <div id="world">
+    <svg id="links" xmlns="http://www.w3.org/2000/svg"><defs id="grads"></defs><g id="paths"></g></svg>
+    <div id="nodes"></div>
+  </div>
+</div>
+
+<div id="topbar" class="ui edit-only">
+  <div id="brand">
+    <svg class="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1f1f1f"/><path d="M9 16h5q3 0 3-3V9q0-2 2-2h4M17 16v7q0 2 2 2h4M14 16h9" stroke="#ffd23f" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="8" cy="16" r="3" fill="#ff4d5e"/></svg>
+    <span class="app">Ramifica</span>
+    <span id="mapName" title="Clique para renomear">Mapa</span>
+  </div>
+  <button class="btn" id="bMaps" title="Meus mapas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Meus mapas</button>
+  <button class="btn" id="bScript" title="Transformar uma lista com recuos em mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4h10M9 9h10M13 14h6M13 19h6M5 4v15"/></svg>Colar roteiro</button>
+  <button class="btn" id="bExport" title="Baixar um arquivo com o mapa e as imagens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Salvar cópia</button>
+  <button class="btn" id="bImport" title="Restaurar um mapa a partir de um arquivo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Abrir cópia</button>
+  <span class="sp"></span>
+  <span id="saveState">Salvo</span>
+  <button class="btn icon" id="bUndo" title="Desfazer (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+  <button class="btn icon" id="bRedo" title="Refazer (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
+  <button class="btn icon" id="bSettings" title="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+  <button class="btn icon" id="bHelp" title="Atalhos e ajuda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.5M12 17.5v.01"/></svg></button>
+  <button class="btn primary" id="bPresent" title="Modo apresentação (P)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Apresentar</button>
+</div>
+
+<div id="leftCorner" class="ui edit-only">
+  <span id="hintBar"><b>Tab</b> filho · <b>Enter</b> irmão · <b>F2</b> editar · <b>Del</b> apagar · <b>P</b> apresentar</span>
+</div>
+
+<div id="corner" class="ui">
+  <span id="zoomInfo">100%</span>
+  <button class="btn small" id="bExpand" title="Abrir todos os ramos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l5 5 5-5M7 14l5 5 5-5" transform="rotate(-90 12 12)"/></svg>Expandir tudo</button>
+  <button class="btn small" id="bCollapse" title="Fechar todos os ramos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l5 5 5-5M7 14l5 5 5-5" transform="rotate(90 12 12)"/></svg>Recolher tudo</button>
+  <button class="btn icon" id="bCenter" title="Centralizar o mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+  <button class="btn icon" id="bFull" title="Tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+
+<div id="panel" class="ui edit-only" hidden></div>
+<div id="fmt" class="ui" hidden>
+  <button data-f="bold" title="Negrito (Ctrl+B)"><b>B</b> Negrito</button>
+  <button data-f="mark" class="mk" title="Marca-texto (Ctrl+M)">Marca-texto</button>
+  <button data-f="done" title="Concluir (Enter)">Concluir</button>
+</div>
+<div id="linkPop" class="ui" hidden></div>
+<div id="banner" class="ui edit-only" hidden></div>
+<div id="presHint" class="ui" hidden><b>→</b> ou <b>Espaço</b> avança · <b>←</b> volta · <b>Esc</b> sai</div>
+<div id="toasts" class="ui"></div>
+<input type="file" id="fileImg" accept="image/*" multiple hidden>
+<input type="file" id="fileMap" accept=".json,.ramifica,application/json" hidden>
+
+<script>
+'use strict';
+/* =====================================================================
+   Ramifica — mapa mental para apresentar e gravar vídeos
+   Arquivo único, sem bibliotecas externas.
+   ===================================================================== */
+
+const COLORS = ['#ff4d5e', '#ffd23f', '#a66bff', '#ff7f6e', '#ff9a1f', '#22c9b7'];
+const COLOR_NAMES = ['Vermelho', 'Amarelo', 'Roxo', 'Coral', 'Laranja', 'Verde-água'];
+const TAG_PRESETS = [
+  { text: 'VERDADE', color: '#2fbf71' },
+  { text: 'FALSO', color: '#e5484d' },
+  { text: 'NÃO É BEM ASSIM', color: '#f08c2e' },
+];
+const HGAP = 100, HGAP_ROOT = 120, ANIM = 420;
+const IMG_H = 120, IMG_MAXW = 230, IMG_MINW = 90;
+const CHEVRON = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const LINK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/></svg>';
+
+const $ = s => document.querySelector(s);
+const stage = $('#stage'), world = $('#world'), nodesLayer = $('#nodes'), gradsEl = $('#grads'), pathsEl = $('#paths');
+const panel = $('#panel'), fmtBar = $('#fmt'), linkPop = $('#linkPop');
+const SVGNS = 'http://www.w3.org/2000/svg';
+const TAURI = window.__TAURI__ || null;   // presente quando roda como programa instalado
+
+/* ---------------- estado ---------------- */
+let M = null;                       // mapa atual
+const S = {
+  mode: 'edit', sel: null, editing: null, editSnap: null, editOrig: '', newNode: null,
+  cam: { x: 0, y: 0, s: 1 }, steps: [], step: -1,
+  settings: { showCount: false, banner: true },
+};
+const els = new Map();              // id -> registro visual
+let IDX = new Map();                // id -> {n, p, d, i, color}
+let A = null, rafId = 0;            // animação
+const U = [], R = [];               // desfazer / refazer
+let lastKey = null, lastKeyT = 0;
+
+/* ---------------- utilidades ---------------- */
+const uid = () => Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const plain = html => { const d = document.createElement('div'); d.innerHTML = html || ''; return d.textContent.replace(/\s+/g, ' ').trim(); };
+function hexToRgb(h) { h = String(h || '#888').replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function mix(c1, c2, t) { const a = hexToRgb(c1), b = hexToRgb(c2); return 'rgb(' + a.map((v, i) => Math.round(v * (1 - t) + b[i] * t)).join(',') + ')'; }
+function textOn(c) { const [r, g, b] = hexToRgb(c); return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? '#111' : '#fff'; }
+function md(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/==(.+?)==/g, '<mark>$1</mark>'); }
+function fmtDate(t) { const d = new Date(t); return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+function normUrl(u) { u = String(u || '').trim(); if (!u) return ''; if (/^(https?:|mailto:)/i.test(u)) return u; if (/^[\w.-]+\.[a-z]{2,}([/?#].*)?$/i.test(u) || /^www\./i.test(u)) return 'https://' + u; return ''; }
+
+function sanitize(html) {
+  const t = document.createElement('template'); t.innerHTML = html || '';
+  function rec(node) {
+    let out = '';
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) out += esc(c.nodeValue.replace(/ /g, ' '));
+      else if (c.nodeType === 1) {
+        const tag = c.tagName, inner = rec(c);
+        if (tag === 'B' || tag === 'STRONG') out += inner ? '<b>' + inner + '</b>' : '';
+        else if (tag === 'MARK') out += inner ? '<mark>' + inner + '</mark>' : '';
+        else if (tag === 'BR') out += '<br>';
+        else if (tag === 'DIV' || tag === 'P') out += (out && !out.endsWith('<br>') ? '<br>' : '') + inner;
+        else if (tag === 'SPAN' || tag === 'FONT') {
+          let s = inner; const fw = c.style.fontWeight, bg = c.style.backgroundColor;
+          if (s && (fw === 'bold' || +fw >= 600)) s = '<b>' + s + '</b>';
+          if (s && bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') s = '<mark>' + s + '</mark>';
+          out += s;
+        } else if (tag !== 'SCRIPT' && tag !== 'STYLE') out += inner;
+      }
+    }
+    return out;
+  }
+  return rec(t.content).replace(/^(<br>)+|(<br>)+$/g, '').replace(/<\/b><b>/g, '').replace(/<\/mark><mark>/g, '');
+}
+
+/* ---------------- modelo ---------------- */
+function newNode(text = '', extra = {}) {
+  return Object.assign({ id: uid(), text, tag: null, images: [], links: [], color: null, collapsed: false, children: [] }, extra);
+}
+function normalizeNode(n, seen) {
+  if (!n || typeof n !== 'object') n = {};
+  if (!n.id || seen.has(n.id)) n.id = uid();
+  seen.add(n.id);
+  n.text = sanitize(typeof n.text === 'string' ? n.text : '');
+  n.tag = n.tag && n.tag.text ? { text: String(n.tag.text).slice(0, 40), color: /^#[0-9a-f]{3,8}$/i.test(n.tag.color) ? n.tag.color : '#4da3ff' } : null;
+  n.images = Array.isArray(n.images) ? n.images.filter(x => typeof x === 'string') : [];
+  n.links = Array.isArray(n.links) ? n.links.map(l => ({ title: String(l.title || '').slice(0, 200), url: normUrl(l.url) })).filter(l => l.url) : [];
+  n.color = /^#[0-9a-f]{3,8}$/i.test(n.color || '') ? n.color : null;
+  n.collapsed = !!n.collapsed;
+  n.children = Array.isArray(n.children) ? n.children.map(c => normalizeNode(c, seen)) : [];
+  return n;
+}
+function normalizeMap(m) {
+  m.id = m.id || uid();
+  m.name = String(m.name || 'Mapa sem nome').slice(0, 120);
+  m.images = m.images && typeof m.images === 'object' ? m.images : {};
+  for (const k of Object.keys(m.images)) { const im = m.images[k]; if (!im || typeof im.data !== 'string' || !/^data:image\//.test(im.data)) delete m.images[k]; else if (typeof im.thumb !== 'string' || !im.thumb.startsWith('data:image/')) delete im.thumb; }
+  m.root = normalizeNode(m.root, new Set());
+  const valid = id => !!m.images[id];
+  (function rec(n) { n.images = n.images.filter(valid); n.children.forEach(rec); })(m.root);
+  m.created = m.created || Date.now(); m.updated = m.updated || Date.now();
+  return m;
+}
+function rebuildIndex() {
+  IDX = new Map();
+  (function rec(n, p, d, i) {
+    let color = '#ffffff';
+    if (d === 1) color = n.color || COLORS[i % COLORS.length];
+    else if (d > 1) color = n.color || IDX.get(p.id).color;
+    IDX.set(n.id, { n, p, d, i, color });
+    n.children.forEach((c, j) => rec(c, n, d + 1, j));
+  })(M.root, null, 0, 0);
+}
+const node = id => IDX.get(id)?.n;
+function isDesc(id, anc) { let x = IDX.get(id); while (x && x.p) { if (x.p.id === anc) return true; x = IDX.get(x.p.id); } return false; }
+function countNodes(n) { let c = 1; n.children.forEach(k => c += countNodes(k)); return c; }
+
+/* ---------------- histórico ---------------- */
+const snapshot = () => JSON.stringify({ root: M.root, sel: S.sel });
+function pushUndo(snap) { U.push(snap || snapshot()); if (U.length > 200) U.shift(); R.length = 0; updateUndoBtns(); }
+function restore(s) { const o = JSON.parse(s); M.root = o.root; rebuildIndex(); S.sel = IDX.has(o.sel) ? o.sel : null; markDirty(); render({ focus: S.sel ? { ensure: S.sel } : null }); renderPanel(); updateUndoBtns(); }
+function undo() { if (S.editing) finishEdit(true); if (!U.length) return toast('Nada para desfazer'); R.push(snapshot()); restore(U.pop()); lastKey = null; }
+function redo() { if (S.editing) finishEdit(true); if (!R.length) return toast('Nada para refazer'); U.push(snapshot()); restore(R.pop()); lastKey = null; }
+function updateUndoBtns() { $('#bUndo').disabled = !U.length; $('#bRedo').disabled = !R.length; }
+function mutate(fn, o = {}) {
+  const now = Date.now();
+  if (!(o.key && lastKey === o.key && now - lastKeyT < 2000)) pushUndo();
+  lastKey = o.key || null; lastKeyT = now;
+  fn();
+  markDirty();
+  render(o.render || {});
+  if (!o.keepPanel) renderPanel();
+}
+
+/* =====================================================================
+   RENDERIZAÇÃO E LAYOUT
+   ===================================================================== */
+function imgBox(im) {
+  const r = (im.w || 4) / (im.h || 3);
+  return { w: Math.round(clamp(IMG_H * r, IMG_MINW, IMG_MAXW)), h: IMG_H };
+}
+function nodeHTML(n, info) {
+  let h = '';
+  if (info.d === 0) {
+    const im = n.images[0] && M.images[n.images[0]];
+    if (im) h += `<img class="cover pic" data-i="0" src="${im.thumb || im.data}" alt="" draggable="false">`;
+    else if (S.mode === 'edit') h += `<div class="cover-ph" data-act="cover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>Imagem de capa (clique, cole ou arraste)</div>`;
+  } else if (n.tag && n.tag.text) {
+    h += `<span class="tag" style="background:${esc(n.tag.color)};color:${textOn(n.tag.color)}">${esc(n.tag.text)}</span>`;
+  }
+  h += `<div class="txt">${n.text || ''}</div>`;
+  if (info.d > 0 && n.images.length) {
+    h += '<div class="imgs">' + n.images.map((id, i) => {
+      const im = M.images[id]; if (!im) return '';
+      const b = imgBox(im);
+      return `<img class="pic" data-i="${i}" src="${im.thumb || im.data}" decoding="async" width="${b.w}" height="${b.h}" style="width:${b.w}px;height:${b.h}px" alt="" draggable="false">`;
+    }).join('') + '</div>';
+  }
+  if (n.links.length) h += `<span class="lnk">${LINK_ICON}${n.links.length} ${n.links.length === 1 ? 'link' : 'links'}</span>`;
+  return h;
+}
+
+function visibleList() {
+  const out = [];
+  (function rec(n) { out.push(n); if (!n.collapsed) n.children.forEach(rec); })(M.root);
+  return out;
+}
+
+function createRec(n) {
+  const el = document.createElement('div');
+  el.className = 'node'; el.dataset.id = n.id;
+  el.innerHTML = '<div class="body"></div><button class="tog" tabindex="-1" aria-label="Abrir ou fechar ramo"></button>';
+  nodesLayer.appendChild(el);
+  const r = { id: n.id, el, body: el.firstChild, tog: el.lastChild, x: null, y: null, a: 0, tx: 0, ty: 0, ta: 1, w: 0, h: 0, ay: 0, sig: null, pid: null, dying: false, path: null, grad: null };
+  if (n !== M.root) {
+    const g = document.createElementNS(SVGNS, 'linearGradient');
+    g.id = 'lg_' + n.id; g.setAttribute('gradientUnits', 'userSpaceOnUse');
+    g.innerHTML = '<stop offset="0"/><stop offset="1"/>';
+    gradsEl.appendChild(g);
+    const p = document.createElementNS(SVGNS, 'path');
+    p.setAttribute('stroke', `url(#lg_${n.id})`);
+    pathsEl.appendChild(p);
+    r.grad = g; r.path = p;
+  }
+  els.set(n.id, r);
+  return r;
+}
+function destroyRec(r) { r.el.remove(); r.path && r.path.remove(); r.grad && r.grad.remove(); els.delete(r.id); }
+
+function render(o = {}) {
+  rebuildIndex();
+  const vis = visibleList();
+  const live = new Set(vis.map(n => n.id));
+  const showCount = S.settings.showCount;
+
+  for (const n of vis) {
+    const info = IDX.get(n.id);
+    let r = els.get(n.id);
+    if (r && r.isRoot !== (info.d === 0)) { destroyRec(r); r = null; }
+    if (!r) { r = createRec(n); r.isRoot = info.d === 0; }
+    r.dying = false; r.ta = 1;
+    r.pid = info.p ? info.p.id : null;
+    const sig = JSON.stringify([n.text, n.tag, n.images, n.links.length, info.d === 0 ? S.mode : '', info.d > 1 ? 2 : info.d]);
+    if (r.sig !== sig && S.editing !== n.id) { r.body.innerHTML = nodeHTML(n, info); r.sig = sig; }
+    const kids = n.children.length;
+    r.el.className = 'node ' + (info.d === 0 ? 'd0' : info.d === 1 ? 'd1' : 'dn') + (kids ? ' kids' : '') + (n.collapsed ? ' closed' : ' open') +
+      (S.mode === 'edit' && S.sel === n.id ? ' sel' : '') + (S.editing === n.id ? ' editing' : '') + (D && D.id === n.id ? ' dragging' : '');
+    r.el.style.setProperty('--c', info.color);
+    const togHTML = kids ? (showCount && n.collapsed ? String(kids) : CHEVRON) : '';
+    if (r.togHTML !== togHTML) { r.tog.innerHTML = togHTML; r.togHTML = togHTML; }
+    r.tog.title = n.collapsed ? `Abrir (${kids} ${kids === 1 ? 'tópico' : 'tópicos'})` : 'Fechar ramo';
+    if (r.grad) {
+      const st = r.grad.children;
+      st[0].setAttribute('stop-color', mix(info.color, '#111111', 0.72));
+      st[1].setAttribute('stop-color', info.color);
+    }
+  }
+
+  // medir
+  for (const n of vis) {
+    const r = els.get(n.id);
+    r.w = r.el.offsetWidth; r.h = r.el.offsetHeight;
+    const anchor = r.el.querySelector(r.isRoot ? '.cover, .cover-ph, .txt' : '.txt');
+    r.ay = anchor ? anchor.offsetTop + anchor.offsetHeight / 2 : r.h / 2;
+    r.tog.style.top = r.ay + 'px';
+  }
+
+  layoutTree(M.root);
+
+  // posições de partida para tópicos novos
+  for (const n of vis) {
+    const r = els.get(n.id);
+    if (r.x === null) {
+      const p = r.pid && els.get(r.pid);
+      if (p && p.x !== null) { r.x = p.x + p.w + 14; r.y = p.y + p.ay - r.h / 2; r.a = 0; }
+      else { r.x = r.tx; r.y = r.ty; r.a = o.animate === false ? 1 : 0; }
+    }
+  }
+  // tópicos que somem: recolhem para o ancestral visível
+  for (const r of els.values()) {
+    if (live.has(r.id)) continue;
+    r.dying = true; r.ta = 0;
+    let pid = r.pid; while (pid && !live.has(pid)) { const pr = els.get(pid); pid = pr ? pr.pid : null; }
+    const anc = pid && els.get(pid);
+    if (anc) { r.tx = anc.tx + anc.w + 14; r.ty = anc.ty + anc.ay - r.h / 2; }
+    else { r.tx = r.x; r.ty = r.y; }
+  }
+
+  let cam = null;
+  const f = o.focus;
+  if (f === 'all') cam = fitBox(bboxOf(vis.map(n => n.id)), o.maxS);
+  else if (f && f.node) {
+    const ids = []; (function rec(n) { ids.push(n.id); if (!n.collapsed) n.children.forEach(rec); })(node(f.node));
+    cam = fitBox(bboxOf(ids), o.maxS);
+  } else if (f && f.ensure && live.has(f.ensure)) cam = ensureCam(f.ensure);
+
+  if (o.animate === false) {
+    for (const r of els.values()) { r.x = r.tx; r.y = r.ty; r.a = r.ta; }
+    if (cam) S.cam = cam;
+    for (const r of [...els.values()]) if (r.dying) destroyRec(r);
+    A = null; draw();
+  } else startAnim(cam, o.dur || ANIM);
+  if (S.editing) positionFmt();
+}
+
+function layoutTree(root) {
+  const gapFor = d => d === 1 ? 34 : 14;
+  function sh(n, d) {
+    const r = els.get(n.id);
+    const kids = n.collapsed ? [] : n.children;
+    if (!kids.length) { r.kh = 0; r.sh = r.h; return r.sh; }
+    let sum = 0; kids.forEach((k, i) => { sum += sh(k, d + 1) + (i ? gapFor(d + 1) : 0); });
+    r.kh = sum; r.sh = Math.max(r.h, sum); return r.sh;
+  }
+  function place(n, x, top, d) {
+    const r = els.get(n.id);
+    r.tx = x; r.ty = top + (r.sh - r.h) / 2;
+    const kids = n.collapsed ? [] : n.children;
+    if (!kids.length) return;
+    let y = top + (r.sh - r.kh) / 2;
+    const cx = x + r.w + (d === 0 ? HGAP_ROOT : HGAP);
+    for (const k of kids) { place(k, cx, y, d + 1); y += els.get(k.id).sh + gapFor(d + 1); }
+  }
+  const rr = els.get(root.id);
+  sh(root, 0);
+  place(root, -rr.w / 2, -rr.sh / 2, 0);
+}
+
+function bracePath(x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  if (dx < 4) return `M${x1},${y1}L${Math.max(x1, x2)},${y2}`;
+  const mx = x1 + Math.min(40, dx * 0.45);
+  if (Math.abs(dy) < 1) return `M${x1},${y1}H${x2}`;
+  const rad = Math.min(16, Math.abs(dy) / 2, mx - x1, x2 - mx);
+  const s = Math.sign(dy);
+  return `M${x1},${y1}H${mx - rad}Q${mx},${y1} ${mx},${y1 + s * rad}V${y2 - s * rad}Q${mx},${y2} ${mx + rad},${y2}H${x2}`;
+}
+
+function draw() {
+  for (const r of els.values()) {
+    r.el.style.transform = `translate(${r.x}px,${r.y}px)`;
+    r.el.style.opacity = r.a;
+    r.el.style.pointerEvents = r.dying ? 'none' : '';
+    if (!r.path) continue;
+    const p = els.get(r.pid);
+    if (!p) { r.path.style.display = 'none'; continue; }
+    r.path.style.display = '';
+    const x1 = p.x + p.w + 6, y1 = p.y + p.ay, x2 = r.x + 4, y2 = r.y + r.ay;
+    r.path.setAttribute('d', bracePath(x1, y1, x2, y2));
+    r.grad.setAttribute('x1', x1); r.grad.setAttribute('y1', 0);
+    r.grad.setAttribute('x2', Math.max(x2, x1 + 1)); r.grad.setAttribute('y2', 0);
+    r.path.style.opacity = r.a;
+  }
+  applyCam();
+}
+
+function applyCam() {
+  const c = S.cam;
+  world.style.transform = `translate(${c.x}px,${c.y}px) scale(${c.s})`;
+  $('#zoomInfo').textContent = Math.round(c.s * 100) + '%';
+  if (S.editing) positionFmt();
+}
+
+/* ---------------- câmera ---------------- */
+function viewport() {
+  const W = innerWidth, H = innerHeight;
+  if (S.mode === 'present') return { l: 0, t: 0, r: W, b: H };
+  const panelOn = !panel.hidden;
+  return { l: 0, t: 60, r: W - (panelOn ? 330 : 0), b: H - 54 };
+}
+function bboxOf(ids) {
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (const id of ids) {
+    const r = els.get(id); if (!r) continue;
+    const n = node(id);
+    const extra = n && n.children.length ? 40 : 0;
+    x1 = Math.min(x1, r.tx); y1 = Math.min(y1, r.ty); x2 = Math.max(x2, r.tx + r.w + extra); y2 = Math.max(y2, r.ty + r.h);
+  }
+  if (x1 === Infinity) return { x: 0, y: 0, w: 100, h: 100 };
+  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+}
+function fitBox(b, maxS) {
+  const v = viewport(), pad = S.mode === 'present' ? 70 : 50;
+  const vw = Math.max(200, v.r - v.l - pad * 2), vh = Math.max(200, v.b - v.t - pad * 2);
+  const s = clamp(Math.min(vw / b.w, vh / b.h), 0.12, maxS || (S.mode === 'present' ? 1.6 : 1.15));
+  return { s, x: (v.l + v.r) / 2 - (b.x + b.w / 2) * s, y: (v.t + v.b) / 2 - (b.y + b.h / 2) * s };
+}
+function ensureCam(id) {
+  const r = els.get(id), c = S.cam, v = viewport(), m = 60;
+  const sx1 = r.tx * c.s + c.x, sy1 = r.ty * c.s + c.y, sx2 = (r.tx + r.w + 40) * c.s + c.x, sy2 = (r.ty + r.h) * c.s + c.y;
+  let dx = 0, dy = 0;
+  if (sx2 > v.r - m) dx = v.r - m - sx2; if (sx1 + dx < v.l + m) dx = v.l + m - sx1;
+  if (sy2 > v.b - m) dy = v.b - m - sy2; if (sy1 + dy < v.t + m) dy = v.t + m - sy1;
+  if (!dx && !dy) return null;
+  return { s: c.s, x: c.x + dx, y: c.y + dy };
+}
+function camToCenter(c) { return { cx: (innerWidth / 2 - c.x) / c.s, cy: (innerHeight / 2 - c.y) / c.s, s: c.s }; }
+
+function startAnim(cam, dur) {
+  for (const r of els.values()) { r.sx = r.x; r.sy = r.y; r.sa = r.a; }
+  A = { t0: performance.now(), dur, c0: camToCenter(S.cam), c1: cam ? camToCenter(cam) : null };
+  tick(A.t0);
+}
+function tick(now) {
+  rafId = 0;
+  if (!A) return;
+  const k = Math.min(1, (now - A.t0) / A.dur), e = ease(k);
+  for (const r of els.values()) { r.x = lerp(r.sx, r.tx, e); r.y = lerp(r.sy, r.ty, e); r.a = lerp(r.sa, r.ta, e); }
+  if (A.c1) {
+    const s = Math.exp(lerp(Math.log(A.c0.s), Math.log(A.c1.s), e));
+    const cx = lerp(A.c0.cx, A.c1.cx, e), cy = lerp(A.c0.cy, A.c1.cy, e);
+    S.cam = { s, x: innerWidth / 2 - cx * s, y: innerHeight / 2 - cy * s };
+  }
+  draw();
+  if (k < 1) rafId = requestAnimationFrame(tick);
+  else { A = null; for (const r of [...els.values()]) if (r.dying) destroyRec(r); }
+}
+function stopCamAnim() { if (A) A.c1 = null; }
+function zoomAt(px, py, f) {
+  const c = S.cam, s = clamp(c.s * f, 0.08, 4);
+  const wx = (px - c.x) / c.s, wy = (py - c.y) / c.s;
+  S.cam = { s, x: px - wx * s, y: py - wy * s };
+  applyCam();
+}
+
+/* =====================================================================
+   AÇÕES SOBRE TÓPICOS
+   ===================================================================== */
+function setSel(id, opts = {}) {
+  if (S.sel === id && !opts.force) return;
+  S.sel = id;
+  for (const r of els.values()) r.el.classList.toggle('sel', S.mode === 'edit' && r.id === id);
+  renderPanel();
+  if (id && opts.ensure) { const c = ensureCam(id); if (c) { for (const r of els.values()) { r.tx = r.x; r.ty = r.y; } startAnim(c, 300); } }
+}
+function toggle(id, force) {
+  const n = node(id); if (!n || !n.children.length) return;
+  const open = force !== undefined ? force : n.collapsed;
+  if (open === !n.collapsed) return;
+  n.collapsed = !open;
+  markDirty();
+  render({ focus: open ? { node: id } : null });
+}
+function setAllCollapsed(collapsed, includeRoot) {
+  (function rec(n, d) { if (n.children.length) n.collapsed = d === 0 && !includeRoot ? false : collapsed; n.children.forEach(c => rec(c, d + 1)); })(M.root, 0);
+  markDirty();
+}
+function addChild(pid) {
+  const p = node(pid); if (!p) return;
+  const n = newNode('');
+  mutate(() => { p.children.push(n); p.collapsed = false; }, { render: { focus: { ensure: null } } });
+  S.newNode = n.id; setSel(n.id); render({ focus: { ensure: n.id } }); startEdit(n.id, true);
+}
+function addSibling(id) {
+  const info = IDX.get(id); if (!info) return;
+  if (!info.p) return addChild(id);
+  const n = newNode('');
+  mutate(() => { info.p.children.splice(info.i + 1, 0, n); });
+  S.newNode = n.id; setSel(n.id); render({ focus: { ensure: n.id } }); startEdit(n.id, true);
+}
+function deleteNode(id, silentHistory) {
+  const info = IDX.get(id); if (!info) return;
+  if (!info.p) return toast('O tópico central não pode ser apagado.');
+  const sibs = info.p.children;
+  const next = sibs[info.i + 1] || sibs[info.i - 1] || info.p;
+  const fn = () => { sibs.splice(info.i, 1); if (!sibs.length) info.p.collapsed = false; };
+  if (silentHistory) { fn(); markDirty(); render(); } else mutate(fn);
+  setSel(next.id, { force: true });
+}
+function moveNode(id, tid, zone) {
+  const info = IDX.get(id), t = IDX.get(tid); if (!info || !t || id === tid || isDesc(tid, id)) return;
+  mutate(() => {
+    info.p.children.splice(info.i, 1);
+    const tn = t.n;
+    if (zone === 'child') { tn.children.push(info.n); tn.collapsed = false; }
+    else { const par = t.p, idx = par.children.indexOf(tn); par.children.splice(zone === 'after' ? idx + 1 : idx, 0, info.n); }
+  });
+  setSel(id, { force: true });
+}
+
+/* ---------------- edição de texto ---------------- */
+function startEdit(id, isNew) {
+  if (S.mode !== 'edit') return;
+  if (S.editing) finishEdit(true);
+  const n = node(id); if (!n) return;
+  // garante que o tópico está visível
+  let x = IDX.get(id).p, changed = false;
+  while (x) { if (x.collapsed) { x.collapsed = false; changed = true; } x = IDX.get(x.id).p; }
+  if (changed) render({ focus: { ensure: id } });
+  const r = els.get(id); if (!r) return;
+  setSel(id);
+  S.editing = id; S.editOrig = n.text; S.editSnap = isNew ? null : snapshot();
+  if (!isNew) S.newNode = null;
+  r.el.classList.add('editing');
+  const t = r.el.querySelector('.txt');
+  t.contentEditable = 'true'; t.spellcheck = true;
+  t.focus();
+  const range = document.createRange(); range.selectNodeContents(t); range.collapse(false);
+  const s = getSelection(); s.removeAllRanges(); s.addRange(range);
+  fmtBar.hidden = false; positionFmt();
+}
+function finishEdit(commit = true) {
+  const id = S.editing; if (!id) return;
+  const n = node(id), r = els.get(id);
+  S.editing = null; fmtBar.hidden = true;
+  const t = r && r.el.querySelector('.txt');
+  let html = t ? sanitize(t.innerHTML) : n.text;
+  if (t) { t.contentEditable = 'false'; t.blur(); }
+  getSelection().removeAllRanges();
+  if (r) { r.el.classList.remove('editing'); r.sig = null; }
+  const wasNew = S.newNode === id; S.newNode = null;
+  if (!n) return;
+  if (!commit) html = S.editOrig;
+  if (wasNew && !plain(html)) { U.pop(); updateUndoBtns(); deleteNode(id, true); return; }
+  if (html !== n.text) { if (S.editSnap) pushUndo(S.editSnap); n.text = html; markDirty(); }
+  render(); renderPanel();
+}
+function positionFmt() {
+  const r = els.get(S.editing); if (!r) return;
+  const b = r.el.getBoundingClientRect();
+  fmtBar.style.left = Math.max(8, b.left) + 'px';
+  fmtBar.style.top = Math.max(8, b.top - 46) + 'px';
+}
+function editInput() { render({ dur: 120 }); }
+function toggleBold() { toggleWrap('b'); }
+function toggleMark() { toggleWrap('mark'); }
+function toggleWrap(tag) {
+  const t = els.get(S.editing)?.el.querySelector('.txt'); if (!t) return;
+  const sel = getSelection(); if (!sel.rangeCount) return;
+  const range = sel.getRangeAt(0); if (range.collapsed || !t.contains(range.commonAncestorContainer)) return toast('Selecione um trecho do texto primeiro.');
+  let anc = range.commonAncestorContainer; if (anc.nodeType === 3) anc = anc.parentNode;
+  const mk = anc.closest && anc.closest(tag);
+  const unwrap = el => { const p = el.parentNode; while (el.firstChild) p.insertBefore(el.firstChild, el); p.removeChild(el); };
+  if (mk && t.contains(mk)) { unwrap(mk); }
+  else {
+    const frag = range.extractContents();
+    frag.querySelectorAll(tag).forEach(unwrap);
+    const m = document.createElement(tag); m.appendChild(frag); range.insertNode(m);
+    sel.removeAllRanges(); const nr = document.createRange(); nr.selectNodeContents(m); sel.addRange(nr);
+  }
+  editInput();
+}
+fmtBar.addEventListener('mousedown', e => e.preventDefault());
+fmtBar.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.f === 'bold') toggleBold(); else if (b.dataset.f === 'mark') toggleMark(); else finishEdit(true);
+});
+nodesLayer.addEventListener('input', e => { if (S.editing) editInput(); });
+
+/* ---------------- imagens ---------------- */
+/* miniatura leve para o mapa; a imagem completa só aparece na tela cheia */
+const THUMB_MAX = 720;
+function makeThumb(src, w, h) {
+  const k = THUMB_MAX / Math.max(w, h);
+  if (k >= 1) return undefined;
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL('image/webp', 0.82);
+}
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const MAX = 1600;
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) { URL.revokeObjectURL(url); return rej(new Error('imagem inválida')); }
+      const k = Math.min(1, MAX / Math.max(w, h));
+      const keep = k === 1 && file.size < 450000 && /^image\/(png|jpe?g|webp|gif)$/.test(file.type);
+      const thumb = makeThumb(img, w, h);
+      if (keep) {
+        const fr = new FileReader(); fr.onload = () => { URL.revokeObjectURL(url); res({ data: fr.result, thumb, w, h }); }; fr.onerror = rej; fr.readAsDataURL(file);
+        return;
+      }
+      w = Math.round(w * k); h = Math.round(h * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      res({ data: c.toDataURL('image/webp', 0.86), thumb, w, h });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('imagem inválida')); };
+    img.src = url;
+  });
+}
+async function addImages(id, files) {
+  files = [...files].filter(f => f && /^image\//.test(f.type));
+  if (!files.length) return;
+  const n = node(id); if (!n) return;
+  const loaded = [];
+  for (const f of files) { try { loaded.push(await loadImage(f)); } catch (e) { toast('Não foi possível abrir uma das imagens.'); } }
+  if (!loaded.length) return;
+  const isRoot = n === M.root;
+  mutate(() => {
+    const ids = loaded.map(im => { const iid = 'img_' + uid(); M.images[iid] = im; return iid; });
+    if (isRoot) n.images = [ids[0]]; else n.images.push(...ids);
+  });
+  toast(isRoot ? 'Capa atualizada.' : (loaded.length === 1 ? 'Imagem adicionada.' : loaded.length + ' imagens adicionadas.'));
+}
+let imgTarget = null;
+function pickImages(id) { imgTarget = id; const f = $('#fileImg'); f.multiple = node(id) !== M.root; f.value = ''; f.click(); }
+$('#fileImg').addEventListener('change', e => { if (imgTarget) addImages(imgTarget, e.target.files); });
+
+/* ---------------- lightbox ---------------- */
+let LB = null;
+function openLightbox(ids, i) {
+  ids = ids.filter(id => M.images[id]); if (!ids.length) return;
+  closeLinkPop();
+  const el = document.createElement('div'); el.id = 'lb';
+  el.innerHTML = `<img alt="">
+    <button class="nav prev" title="Anterior (←)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="nav next" title="Próxima (→)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="cnt"></div><button class="btn close" title="Fechar (Esc)">Fechar ✕</button>`;
+  document.body.appendChild(el);
+  LB = { el, ids, i, s: 1, x: 0, y: 0, img: el.querySelector('img') };
+  el.querySelector('.prev').onclick = () => lbGo(-1);
+  el.querySelector('.next').onclick = () => lbGo(1);
+  el.querySelector('.close').onclick = closeLightbox;
+  el.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    if (e.target !== LB.img) { LB.downOnBack = true; return; }
+    LB.drag = { x0: e.clientX, y0: e.clientY, x: LB.x, y: LB.y, moved: false };
+    try { el.setPointerCapture(e.pointerId); } catch (_) { }
+  });
+  el.addEventListener('pointermove', e => {
+    if (!LB || !LB.drag) return;
+    const dx = e.clientX - LB.drag.x0, dy = e.clientY - LB.drag.y0;
+    if (Math.abs(dx) + Math.abs(dy) > 3) LB.drag.moved = true;
+    LB.x = LB.drag.x + dx; LB.y = LB.drag.y + dy; lbApply();
+  });
+  el.addEventListener('pointerup', e => {
+    if (!LB) return;
+    if (LB.downOnBack && e.target === el) closeLightbox();
+    else if (LB) { LB.drag = null; LB.downOnBack = false; }
+  });
+  el.addEventListener('wheel', e => {
+    e.preventDefault();
+    const f = Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0018));
+    const s = clamp(LB.s * f, 0.5, 8);
+    const wx = (e.clientX - LB.x) / LB.s, wy = (e.clientY - LB.y) / LB.s;
+    LB.s = s; LB.x = e.clientX - wx * s; LB.y = e.clientY - wy * s; lbApply();
+  }, { passive: false });
+  lbShow();
+}
+function lbShow() {
+  const im = M.images[LB.ids[LB.i]];
+  const W = innerWidth, H = innerHeight;
+  const k = Math.min((W * 0.9) / im.w, (H * 0.86) / im.h, 2.5);
+  LB.bw = im.w * k; LB.bh = im.h * k;
+  LB.img.src = im.data;
+  LB.img.style.width = LB.bw + 'px'; LB.img.style.height = LB.bh + 'px';
+  LB.img.style.maxWidth = 'none'; LB.img.style.maxHeight = 'none';
+  LB.s = 1; LB.x = (W - LB.bw) / 2; LB.y = (H - LB.bh) / 2; lbApply();
+  const many = LB.ids.length > 1;
+  LB.el.querySelector('.cnt').textContent = `${LB.i + 1}/${LB.ids.length}`;
+  LB.el.querySelectorAll('.nav').forEach(b => b.hidden = !many);
+}
+function lbApply() { LB.img.style.transform = `translate(${LB.x}px,${LB.y}px) scale(${LB.s})`; LB.img.style.cursor = LB.s > 1 ? 'grab' : 'default'; }
+function lbGo(d) { if (!LB || LB.ids.length < 2) return; LB.i = (LB.i + d + LB.ids.length) % LB.ids.length; lbShow(); }
+function closeLightbox() { if (!LB) return; LB.el.remove(); LB = null; }
+
+/* ---------------- links ---------------- */
+function showLinks(id, anchor) {
+  const n = node(id); if (!n || !n.links.length) return;
+  if (!linkPop.hidden && linkPop.dataset.id === id) return closeLinkPop();
+  linkPop.dataset.id = id;
+  linkPop.innerHTML = `<div class="h">${n.links.length} ${n.links.length === 1 ? 'link' : 'links'}</div>` + n.links.map(l => {
+    let host = l.url; try { host = new URL(l.url).hostname.replace(/^www\./, ''); } catch (e) { }
+    return `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title || host)}<small>${esc(l.url)}</small></a>`;
+  }).join('');
+  linkPop.hidden = false;
+  const b = anchor.getBoundingClientRect();
+  const pw = linkPop.offsetWidth, ph = linkPop.offsetHeight;
+  linkPop.style.left = clamp(b.left, 8, innerWidth - pw - 8) + 'px';
+  linkPop.style.top = (b.bottom + 8 + ph > innerHeight ? Math.max(8, b.top - ph - 8) : b.bottom + 8) + 'px';
+}
+function closeLinkPop() { linkPop.hidden = true; linkPop.dataset.id = ''; }
+linkPop.addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a) return;
+  if (TAURI) { e.preventDefault(); TAURI.opener.openUrl(a.href).catch(err => toast('Não foi possível abrir o link: ' + esc(err))); }
+  setTimeout(closeLinkPop, 50);
+});
+
+/* =====================================================================
+   MOUSE: arrastar, zoom, cliques
+   ===================================================================== */
+let P = null, D = null;
+const dropLine = document.createElement('div'); dropLine.id = 'dropLine'; dropLine.hidden = true; document.body.appendChild(dropLine);
+const ghost = document.createElement('div'); ghost.id = 'ghost'; ghost.hidden = true; document.body.appendChild(ghost);
+
+stage.addEventListener('wheel', e => {
+  e.preventDefault(); stopCamAnim(); closeLinkPop();
+  const f = Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015));
+  zoomAt(e.clientX, e.clientY, f);
+}, { passive: false });
+
+stage.addEventListener('pointerdown', e => {
+  if (e.button !== 0 && e.button !== 1) return;
+  const nodeEl = e.target.closest('.node');
+  if (!e.target.closest('#linkPop')) closeLinkPop();
+  if (e.button === 0 && e.target.closest('.tog') && nodeEl) {
+    e.preventDefault();
+    if (S.editing) finishEdit(true);
+    toggle(nodeEl.dataset.id);
+    return;
+  }
+  if (nodeEl && e.button === 0) {
+    const id = nodeEl.dataset.id;
+    if (S.editing === id) return;           // permite selecionar texto
+    if (S.editing) finishEdit(true);
+    if (!els.has(id)) return;
+    if (e.target.closest('.lnk')) { e.preventDefault(); showLinks(id, e.target.closest('.lnk')); return; }
+    const pic = e.target.closest('.pic');
+    P = { id, x0: e.clientX, y0: e.clientY, moved: false, pic: pic ? +pic.dataset.i : null, ph: !!e.target.closest('.cover-ph') };
+    if (S.mode === 'edit') setSel(id);
+    try { stage.setPointerCapture(e.pointerId); } catch (_) { }
+    e.preventDefault();
+    return;
+  }
+  if (S.editing) finishEdit(true);
+  P = { pan: true, x0: e.clientX, y0: e.clientY, cx: S.cam.x, cy: S.cam.y, moved: false };
+  stage.classList.add('panning');
+  try { stage.setPointerCapture(e.pointerId); } catch (_) { }
+});
+stage.addEventListener('pointermove', e => {
+  if (!P) return;
+  const dx = e.clientX - P.x0, dy = e.clientY - P.y0;
+  if (!P.moved && Math.hypot(dx, dy) > 5) P.moved = true;
+  if (P.pan) {
+    if (!P.moved) return;
+    stopCamAnim();
+    S.cam.x = P.cx + dx; S.cam.y = P.cy + dy; applyCam();
+    return;
+  }
+  if (P.moved && S.mode === 'edit' && P.id !== M.root.id) {
+    if (!D) startDrag(P.id);
+    dragMove(e);
+  }
+});
+stage.addEventListener('pointerup', e => {
+  if (!P) return;
+  const p = P; P = null;
+  stage.classList.remove('panning');
+  if (p.pan) { if (!p.moved && S.mode === 'edit') setSel(null); return; }
+  if (D) { endDrag(); return; }
+  if (p.moved) return;
+  const n = node(p.id); if (!n) return;
+  if (p.ph) return pickImages(p.id);
+  if (p.pic !== null) return openLightbox(n.images, p.pic);
+  const now = performance.now();
+  if (S.mode === 'edit' && lastTap.id === p.id && now - lastTap.t < 450) { lastTap.id = null; startEdit(p.id); return; }
+  lastTap.id = p.id; lastTap.t = now;
+  if (S.mode === 'present' && n.children.length) toggle(p.id);
+});
+stage.addEventListener('pointercancel', () => { P = null; stage.classList.remove('panning'); if (D) cancelDrag(); });
+const lastTap = { id: null, t: 0 };
+
+function startDrag(id) {
+  D = { id, target: null };
+  const r = els.get(id); r && r.el.classList.add('dragging');
+  ghost.textContent = plain(node(id).text) || 'Tópico';
+  ghost.hidden = false;
+}
+function clearDropMarks() { document.querySelectorAll('.drop-child').forEach(x => x.classList.remove('drop-child')); dropLine.hidden = true; }
+function dragMove(e) {
+  ghost.style.left = e.clientX + 14 + 'px'; ghost.style.top = e.clientY + 10 + 'px';
+  clearDropMarks(); D.target = null;
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const t = under && under.closest('.node');
+  if (!t) return;
+  const tid = t.dataset.id;
+  if (tid === D.id || isDesc(tid, D.id) || !IDX.has(tid)) return;
+  const b = t.getBoundingClientRect();
+  const ry = (e.clientY - b.top) / b.height;
+  const zone = tid === M.root.id ? 'child' : ry < 0.28 ? 'before' : ry > 0.72 ? 'after' : 'child';
+  D.target = { tid, zone };
+  if (zone === 'child') t.classList.add('drop-child');
+  else { dropLine.hidden = false; dropLine.style.left = b.left + 'px'; dropLine.style.width = Math.max(60, b.width) + 'px'; dropLine.style.top = (zone === 'before' ? b.top - 5 : b.bottom + 1) + 'px'; }
+}
+function endDrag() {
+  const d = D; cancelDrag();
+  if (d.target) moveNode(d.id, d.target.tid, d.target.zone);
+}
+function cancelDrag() { if (!D) return; const r = els.get(D.id); r && r.el.classList.remove('dragging'); D = null; ghost.hidden = true; clearDropMarks(); }
+
+/* arrastar arquivos para o mapa */
+stage.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+stage.addEventListener('drop', e => {
+  e.preventDefault();
+  if (S.mode !== 'edit') return;
+  const files = [...e.dataTransfer.files].filter(f => /^image\//.test(f.type));
+  if (!files.length) {
+    const f = e.dataTransfer.files[0];
+    if (f && /\.(json|ramifica)$/i.test(f.name)) importFile(f);
+    return;
+  }
+  const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.node');
+  const id = t ? t.dataset.id : S.sel;
+  if (!id) return toast('Solte a imagem em cima de um tópico.');
+  setSel(id); addImages(id, files);
+});
+
+/* =====================================================================
+   TECLADO E COLAR
+   ===================================================================== */
+const isTyping = el => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+window.addEventListener('keydown', e => {
+  const k = e.key, ctrl = e.ctrlKey || e.metaKey;
+  if (LB) {
+    if (k === 'Escape') closeLightbox();
+    else if (k === 'ArrowRight') lbGo(1);
+    else if (k === 'ArrowLeft') lbGo(-1);
+    e.preventDefault(); return;
+  }
+  if (document.querySelector('.back')) return; // diálogo aberto cuida das teclas
+  if ($('#drawer')) { if (k === 'Escape') closeDrawer(); return; }
+  if (!linkPop.hidden && k === 'Escape') { closeLinkPop(); e.preventDefault(); return; }
+
+  if (S.editing) {
+    if (k === 'Enter' && !e.shiftKey) { e.preventDefault(); finishEdit(true); return; }
+    if (k === 'Enter' && e.shiftKey) { e.preventDefault(); document.execCommand('insertLineBreak'); editInput(); return; }
+    if (k === 'Tab') { e.preventDefault(); const id = S.editing; finishEdit(true); if (node(id)) addChild(id); return; }
+    if (k === 'Escape') { e.preventDefault(); finishEdit(true); return; }
+    if (ctrl && (k === 'b' || k === 'B')) { e.preventDefault(); toggleBold(); return; }
+    if (ctrl && (k === 'm' || k === 'M' || k === 'h' || k === 'H')) { e.preventDefault(); toggleMark(); return; }
+    return;
+  }
+  if (isTyping(document.activeElement)) { if (k === 'Escape') document.activeElement.blur(); return; }
+
+  if (S.mode === 'present') {
+    if (k === 'ArrowRight' || k === ' ' || k === 'PageDown' || k === 'Enter' || k === 'ArrowDown') { e.preventDefault(); presNext(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace' || k === 'ArrowUp') { e.preventDefault(); presPrev(); }
+    else if (k === 'Escape' || k === 'p' || k === 'P') { e.preventDefault(); exitPresent(); }
+    else if (k === 'Home') { e.preventDefault(); enterPresent(true); }
+    return;
+  }
+
+  if (ctrl && (k === 'z' || k === 'Z') && !e.shiftKey) { e.preventDefault(); undo(); return; }
+  if (ctrl && (k === 'y' || k === 'Y' || ((k === 'z' || k === 'Z') && e.shiftKey))) { e.preventDefault(); redo(); return; }
+  if (ctrl && (k === 's' || k === 'S')) { e.preventDefault(); flushSave(); toast('Seu mapa é salvo automaticamente neste navegador. Para guardar um arquivo, use “Salvar cópia”.'); return; }
+  if (ctrl) return;
+  if (k === 'p' || k === 'P') { e.preventDefault(); enterPresent(); return; }
+  const sel = S.sel && IDX.get(S.sel);
+  if (k === 'Tab') { e.preventDefault(); addChild(sel ? S.sel : M.root.id); return; }
+  if (k === 'Escape') { setSel(null); return; }
+  if (!sel) {
+    if (k.startsWith('Arrow') || k === 'Enter') { e.preventDefault(); setSel(M.root.id, { ensure: true }); }
+    return;
+  }
+  if (k === 'Enter') { e.preventDefault(); addSibling(S.sel); }
+  else if (k === 'F2') { e.preventDefault(); startEdit(S.sel); }
+  else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteNode(S.sel); }
+  else if (k === ' ') { e.preventDefault(); toggle(S.sel); }
+  else if (k === 'ArrowLeft') { e.preventDefault(); if (sel.p) setSel(sel.p.id, { ensure: true }); }
+  else if (k === 'ArrowRight') { e.preventDefault(); if (sel.n.children.length) { if (sel.n.collapsed) toggle(S.sel, true); setSel(sel.n.children[0].id, { ensure: true }); } }
+  else if (k === 'ArrowUp' || k === 'ArrowDown') {
+    e.preventDefault(); if (!sel.p) return;
+    const sib = sel.p.children[sel.i + (k === 'ArrowUp' ? -1 : 1)];
+    if (sib) setSel(sib.id, { ensure: true });
+  }
+});
+window.addEventListener('paste', e => {
+  const cd = e.clipboardData; if (!cd) return;
+  const files = [...cd.files].filter(f => /^image\//.test(f.type));
+  if (S.editing) {
+    e.preventDefault();
+    if (files.length) { addImages(S.editing, files); return; }
+    const txt = cd.getData('text/plain').replace(/\s*\n\s*/g, ' ');
+    document.execCommand('insertText', false, txt); editInput();
+    return;
+  }
+  if (isTyping(document.activeElement) || S.mode !== 'edit' || document.querySelector('.back')) return;
+  e.preventDefault();
+  if (files.length) {
+    if (!S.sel) return toast('Selecione um tópico antes de colar a imagem.');
+    addImages(S.sel, files); return;
+  }
+  const txt = (cd.getData('text/plain') || '').trim(); if (!txt) return;
+  if (txt.includes('\n')) { openScript(txt); return; }
+  const target = S.sel || M.root.id;
+  const url = normUrl(txt);
+  if (url && !/\s/.test(txt)) {
+    mutate(() => node(target).links.push({ title: '', url }));
+    toast('Link adicionado ao tópico.'); return;
+  }
+  const n = newNode(esc(txt));
+  mutate(() => { node(target).children.push(n); node(target).collapsed = false; });
+  setSel(n.id, { ensure: true });
+});
+
+/* =====================================================================
+   MODO APRESENTAÇÃO
+   ===================================================================== */
+let idleT = 0, hintT = 0;
+function buildSteps() { const out = []; (function rec(n) { if (n.children.length) out.push(n.id); n.children.forEach(rec); })(M.root); return out; }
+function enterPresent(restart) {
+  if (S.editing) finishEdit(true);
+  closeLinkPop();
+  S.mode = 'present';
+  document.body.classList.remove('edit'); document.body.classList.add('present');
+  panel.hidden = true; document.body.classList.remove('has-panel');
+  setAllCollapsed(true, true);
+  S.steps = buildSteps(); S.step = -1;
+  render({ focus: { node: M.root.id }, maxS: 1.5 });
+  const h = $('#presHint'); h.hidden = false; h.style.opacity = 1;
+  clearTimeout(hintT); hintT = setTimeout(() => { h.style.opacity = 0; }, 2800);
+  idleCursor();
+}
+function exitPresent() {
+  S.mode = 'edit';
+  document.body.classList.add('edit'); document.body.classList.remove('present', 'idle');
+  $('#presHint').hidden = true;
+  render({ focus: 'all' }); renderPanel();
+}
+function frameStep() {
+  const id = S.step >= 0 && S.step < S.steps.length ? S.steps[S.step] : M.root.id;
+  return { node: id };
+}
+function presNext() {
+  if (S.step >= S.steps.length) return toast('Fim da apresentação. Esc para sair.');
+  let i = S.step + 1;
+  while (i < S.steps.length) {
+    const n = node(S.steps[i]);
+    let visible = true, x = IDX.get(n.id).p; while (x) { if (x.collapsed) visible = false; x = IDX.get(x.id).p; }
+    if (!(n && !n.collapsed && visible)) break;
+    i++;
+  }
+  if (i >= S.steps.length) { S.step = S.steps.length; render({ focus: 'all', maxS: 1.2 }); return; }
+  S.step = i;
+  const n = node(S.steps[i]);
+  let x = IDX.get(n.id).p; while (x) { x.collapsed = false; x = IDX.get(x.id).p; }
+  n.collapsed = false; markDirty();
+  render({ focus: frameStep() });
+}
+function presPrev() {
+  if (S.step < 0) return;
+  if (S.step >= S.steps.length) { S.step = S.steps.length - 1; render({ focus: frameStep() }); return; }
+  const n = node(S.steps[S.step]);
+  if (n) { (function rec(m) { if (m.children.length) m.collapsed = true; m.children.forEach(rec); })(n); }
+  S.step--; markDirty();
+  render({ focus: S.step < 0 ? { node: M.root.id } : frameStep(), maxS: S.step < 0 ? 1.5 : undefined });
+}
+function idleCursor() {
+  document.body.classList.remove('idle');
+  clearTimeout(idleT);
+  if (S.mode === 'present') idleT = setTimeout(() => document.body.classList.add('idle'), 2500);
+}
+window.addEventListener('mousemove', idleCursor);
+
+/* =====================================================================
+   PAINEL LATERAL
+   ===================================================================== */
+function renderPanel() {
+  const show = S.mode === 'edit' && S.sel && IDX.has(S.sel);
+  const was = !panel.hidden;
+  panel.hidden = !show;
+  document.body.classList.toggle('has-panel', !!show);
+  if (!show) return;
+  const info = IDX.get(S.sel), n = info.n, isRoot = info.d === 0;
+  const keepScroll = panel.scrollTop;
+  let h = `<div class="p-head"><span>${isRoot ? 'Tópico central' : 'Tópico selecionado'}</span><button class="x" data-act="close" title="Fechar">×</button></div>`;
+  h += `<div class="p-sec"><div class="p-title">Texto</div><div class="p-prev">${n.text || '<i style="color:#777">(vazio)</i>'}</div>
+    <button class="btn small" data-act="edit">Editar texto (F2)</button>
+    <div class="p-hint">Ao editar, selecione um trecho e use <b>Negrito</b> (Ctrl+B) ou <mark>Marca-texto</mark> (Ctrl+M). <b>Shift+Enter</b> quebra a linha.</div></div>`;
+  if (!isRoot) {
+    const cur = n.color;
+    h += `<div class="p-sec"><div class="p-title">Cor do ramo</div><div class="sw">
+      <button class="auto ${!cur ? 'on' : ''}" data-act="color" data-v="" title="Automática"></button>
+      ${COLORS.map((c, i) => `<button style="background:${c}" class="${cur === c ? 'on' : ''}" data-act="color" data-v="${c}" title="${COLOR_NAMES[i]}"></button>`).join('')}
+      <input type="color" data-inp="color" value="${cur || info.color}" title="Outra cor"></div>
+      <div class="p-hint" style="margin-top:-2px">${info.d === 1 ? 'Os tópicos filhos herdam esta cor.' : 'Muda a cor deste tópico e dos filhos dele.'}</div></div>`;
+    const tg = n.tag;
+    h += `<div class="p-sec"><div class="p-title">Etiqueta</div>
+      <div class="presets">${TAG_PRESETS.map((t, i) => `<button data-act="tagpreset" data-i="${i}" style="background:${t.color};color:${textOn(t.color)}">${t.text}</button>`).join('')}</div>
+      <div class="row"><input class="inp" data-inp="tagtext" placeholder="Texto da etiqueta" maxlength="40" value="${esc(tg ? tg.text : '')}">
+      <input type="color" data-inp="tagcolor" value="${tg ? tg.color : '#4da3ff'}" title="Cor da etiqueta" style="width:38px;height:34px;border:none;background:none;cursor:pointer"></div>
+      ${tg ? '<div class="acts"><button class="btn small" data-act="tagdel">Remover etiqueta</button></div>' : ''}</div>`;
+  }
+  h += `<div class="p-sec"><div class="p-title">${isRoot ? 'Imagem de capa (16:9)' : 'Imagens'}</div>
+    ${n.images.length ? '<div class="thumbs">' + n.images.map((id, i) => `<div class="thumb"><img src="${M.images[id]?.thumb || M.images[id]?.data || ''}" data-act="imgview" data-i="${i}" style="cursor:zoom-in"><div class="tb">${!isRoot && i > 0 ? `<button class="mv" data-act="imgleft" data-i="${i}" title="Mover para a esquerda">‹</button>` : ''}<button data-act="imgdel" data-i="${i}" title="Remover">×</button></div></div>`).join('') + '</div>' : ''}
+    <div class="drophere" data-drop="1">Cole com <b>Ctrl+V</b> ou arraste ${isRoot ? 'a imagem' : 'imagens'} para cá</div>
+    <div class="acts"><button class="btn small" data-act="imgadd">${isRoot ? (n.images.length ? 'Trocar capa…' : 'Escolher capa…') : 'Escolher arquivo…'}</button></div></div>`;
+  h += `<div class="p-sec"><div class="p-title">Links</div>
+    ${n.links.map((l, i) => `<div class="lk"><div class="t"><div>${esc(l.title || l.url)}</div>${l.title ? `<div class="u">${esc(l.url)}</div>` : ''}</div><button class="x" data-act="lnkdel" data-i="${i}" title="Remover">×</button></div>`).join('')}
+    <input class="inp" id="lnkUrl" placeholder="Endereço (https://…)" style="margin-bottom:6px">
+    <div class="row"><input class="inp" id="lnkTitle" placeholder="Título (opcional)"><button class="btn small" data-act="lnkadd">Adicionar</button></div></div>`;
+  h += `<div class="p-sec"><div class="p-title">Ações</div><div class="acts">
+    <button class="btn small" data-act="child">+ Filho (Tab)</button>
+    <button class="btn small" data-act="sib">+ Irmão (Enter)</button>
+    ${!isRoot ? '<button class="btn small danger" data-act="del">Apagar (Delete)</button>' : ''}</div></div>`;
+  panel.innerHTML = h;
+  panel.scrollTop = keepScroll;
+  if (!was) { /* painel abriu */ }
+}
+panel.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const id = S.sel, n = node(id); if (!n) return;
+  const act = b.dataset.act, i = +b.dataset.i;
+  if (act === 'close') setSel(null);
+  else if (act === 'edit') startEdit(id);
+  else if (act === 'color') mutate(() => { n.color = b.dataset.v || null; });
+  else if (act === 'tagpreset') mutate(() => { n.tag = { ...TAG_PRESETS[i] }; });
+  else if (act === 'tagdel') mutate(() => { n.tag = null; });
+  else if (act === 'imgadd') pickImages(id);
+  else if (act === 'imgview') openLightbox(n.images, i);
+  else if (act === 'imgdel') mutate(() => { n.images.splice(i, 1); });
+  else if (act === 'imgleft') mutate(() => { const [x] = n.images.splice(i, 1); n.images.splice(i - 1, 0, x); });
+  else if (act === 'lnkdel') mutate(() => { n.links.splice(i, 1); });
+  else if (act === 'lnkadd') {
+    const url = normUrl($('#lnkUrl').value);
+    if (!url) { toast('Digite um endereço válido, como https://exemplo.com'); $('#lnkUrl').focus(); return; }
+    mutate(() => { n.links.push({ title: $('#lnkTitle').value.trim(), url }); });
+  }
+  else if (act === 'child') addChild(id);
+  else if (act === 'sib') addSibling(id);
+  else if (act === 'del') deleteNode(id);
+});
+panel.addEventListener('input', e => {
+  const k = e.target.dataset.inp; if (!k) return;
+  const id = S.sel, n = node(id); if (!n) return;
+  const v = e.target.value;
+  if (k === 'color') mutate(() => { n.color = v; }, { key: 'color' + id, keepPanel: true });
+  else if (k === 'tagtext') mutate(() => { n.tag = v.trim() ? { text: v, color: n.tag ? n.tag.color : '#4da3ff' } : null; }, { key: 'tagt' + id, keepPanel: true });
+  else if (k === 'tagcolor') mutate(() => { n.tag = { text: n.tag ? n.tag.text : 'ETIQUETA', color: v }; }, { key: 'tagc' + id, keepPanel: true });
+});
+panel.addEventListener('change', e => { if (e.target.dataset.inp) renderPanel(); });
+panel.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'lnkUrl' || e.target.id === 'lnkTitle')) panel.querySelector('[data-act=lnkadd]').click(); });
+panel.addEventListener('dragover', e => { const d = e.target.closest('[data-drop]'); if (d) { e.preventDefault(); d.classList.add('over'); } });
+panel.addEventListener('dragleave', e => { const d = e.target.closest('[data-drop]'); if (d) d.classList.remove('over'); });
+panel.addEventListener('drop', e => { e.preventDefault(); if (S.sel) addImages(S.sel, e.dataTransfer.files); });
+
+/* =====================================================================
+   DIÁLOGOS, AVISOS
+   ===================================================================== */
+function toast(msg, ms = 2600) {
+  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = 0; setTimeout(() => t.remove(), 400); }, ms);
+}
+function dialog({ title, html, buttons, wide, onOpen }) {
+  return new Promise(res => {
+    const back = document.createElement('div'); back.className = 'back';
+    back.innerHTML = `<div class="dlg ${wide ? 'wide' : ''}" role="dialog"><h2>${title}</h2><div class="c">${html || ''}</div><div class="a">${buttons.map((b, i) => `<button class="btn ${b.kind || ''}" data-i="${i}">${b.text}</button>`).join('')}</div></div>`;
+    document.body.appendChild(back);
+    const done = v => { back.remove(); document.removeEventListener('keydown', key, true); res(v); };
+    const key = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(null); }
+      else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); const pb = buttons.findIndex(b => b.kind === 'primary' || b.kind === 'danger'); done(buttons[pb >= 0 ? pb : 0].value(back)); }
+    };
+    document.addEventListener('keydown', key, true);
+    back.addEventListener('pointerdown', e => { if (e.target === back) back.dataset.down = 1; });
+    back.addEventListener('click', e => {
+      if (e.target === back && back.dataset.down) return done(null);
+      back.dataset.down = '';
+      const b = e.target.closest('.a button'); if (!b) return;
+      const bt = buttons[+b.dataset.i];
+      const v = bt.value ? bt.value(back) : null;
+      if (v === undefined) return;   // validação falhou
+      done(v);
+    });
+    onOpen && onOpen(back);
+  });
+}
+function askText(title, label, value, okText = 'OK') {
+  return dialog({
+    title, html: `<p>${label}</p><input class="inp" id="dlgInp" value="${esc(value || '')}" maxlength="120">`,
+    buttons: [{ text: 'Cancelar', value: () => null }, { text: okText, kind: 'primary', value: b => b.querySelector('#dlgInp').value.trim() || null }],
+    onOpen: b => { const i = b.querySelector('#dlgInp'); i.focus(); i.select(); }
+  });
+}
+function askConfirm(title, msg, okText = 'Confirmar', danger = true) {
+  return dialog({ title, html: `<p>${msg}</p>`, buttons: [{ text: 'Cancelar', value: () => false }, { text: okText, kind: danger ? 'danger' : 'primary', value: () => true }] });
+}
+const STORAGE_WARN = TAURI ? `<div class="warn"><span>💾</span><div>Seus mapas ficam salvos <b>neste computador</b>, automaticamente. Para ter um backup ou levar um mapa para outro PC, use <b>“Salvar cópia”</b>.</div></div>` : `<div class="warn"><span>⚠️</span><div>Seus mapas ficam salvos <b>somente neste navegador</b>. Se você limpar os dados de navegação (histórico, cookies e dados de sites), <b>os mapas sem cópia serão apagados</b>. Use <b>“Salvar cópia”</b> para guardar um arquivo no seu computador.</div></div>`;
+
+function showBanner() {
+  if (!S.settings.banner) return;
+  const b = $('#banner');
+  b.innerHTML = STORAGE_WARN.replace('</div></div>', ' <button class="btn small" id="bannerOk" style="margin-left:8px">Entendi</button></div></div>');
+  b.hidden = false;
+  $('#bannerOk').onclick = () => { b.hidden = true; S.settings.banner = false; saveSettings(); };
+}
+
+function openSettings() {
+  dialog({
+    title: 'Configurações',
+    html: `<label class="opt"><input type="checkbox" id="setCount" ${S.settings.showCount ? 'checked' : ''}> Mostrar o número de filhos no botão dos ramos fechados</label>
+      <label class="opt"><input type="checkbox" id="setBanner" ${S.settings.banner ? 'checked' : ''}> Mostrar o aviso sobre limpar os dados do navegador</label>
+      <div style="height:10px"></div>${STORAGE_WARN}`,
+    buttons: [{ text: 'Fechar', kind: 'primary', value: b => ({ c: b.querySelector('#setCount').checked, w: b.querySelector('#setBanner').checked }) }],
+  }).then(v => {
+    if (!v) return;
+    S.settings.showCount = v.c; S.settings.banner = v.w; saveSettings();
+    if (v.w) showBanner(); else $('#banner').hidden = true;
+    render({ animate: false });
+  });
+}
+function openHelp() {
+  dialog({
+    title: 'Atalhos e ajuda', wide: true,
+    html: `<div class="keys">
+      <kbd>Tab</kbd><span>Cria um tópico filho</span>
+      <kbd>Enter</kbd><span>Cria um tópico irmão (durante a edição, conclui o texto)</span>
+      <span><kbd>F2</kbd> ou duplo clique</span><span>Edita o texto</span>
+      <kbd>Delete</kbd><span>Apaga o tópico selecionado</span>
+      <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></span><span>Desfaz / refaz</span>
+      <span><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>M</kbd></span><span>Negrito / marca-texto no trecho selecionado (durante a edição)</span>
+      <span><kbd>Ctrl</kbd>+<kbd>V</kbd></span><span>Cola imagem no tópico selecionado (um link vira link do tópico; uma lista abre “Colar roteiro”)</span>
+      <span>Setas</span><span>Navegam entre os tópicos · <kbd>Espaço</kbd> abre/fecha o ramo</span>
+      <kbd>P</kbd><span>Modo apresentação: <kbd>→</kbd> ou <kbd>Espaço</kbd> avança, <kbd>←</kbd> volta, <kbd>Esc</kbd> sai</span>
+      <span>Mouse</span><span>Arraste o fundo para mover · roda para zoom · arraste um tópico para mudar a ordem ou o pai</span>
+      </div><div style="height:14px"></div>${STORAGE_WARN}`,
+    buttons: [{ text: 'Fechar', kind: 'primary', value: () => true }],
+  });
+}
+
+/* ---------------- colar roteiro ---------------- */
+function parseScript(txt) {
+  const lines = txt.replace(/\r/g, '').split('\n');
+  const vroot = { children: [] }, stack = [{ indent: -1, node: vroot }];
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const indent = line.match(/^[\t ]*/)[0].replace(/\t/g, '    ').length;
+    let t = line.trim().replace(/^([-*•+–—]|\d+[.)])\s+/, '');
+    let tag = null;
+    const m = t.match(/^\[([^\]]{1,40})\]\s*/);
+    if (m) {
+      const label = m[1].trim().toUpperCase();
+      const pre = TAG_PRESETS.find(p => p.text === label || p.text.normalize('NFD').replace(/[̀-ͯ]/g, '') === label.normalize('NFD').replace(/[̀-ͯ]/g, ''));
+      tag = pre ? { ...pre } : { text: label, color: '#4da3ff' };
+      t = t.slice(m[0].length);
+    }
+    const links = [];
+    t = t.replace(/\s*\((https?:\/\/[^)\s]+)\)|\s*(https?:\/\/\S+)/g, (s, a, b) => { links.push({ title: '', url: a || b }); return ''; }).trim();
+    while (stack[stack.length - 1].indent >= indent) stack.pop();
+    const n = newNode(md(t), { tag, links });
+    stack[stack.length - 1].node.children.push(n);
+    stack.push({ indent, node: n });
+  }
+  return vroot.children;
+}
+function openScript(prefill) {
+  const hasSel = S.sel && IDX.has(S.sel);
+  dialog({
+    title: 'Colar roteiro', wide: true,
+    html: `<p>Cole uma lista com recuos (Tab ou espaços). Cada nível de recuo vira um nível do mapa. Também funciona com listas com “-” ou “1.”.</p>
+      <textarea id="scr" placeholder="Tema do vídeo
+    Primeira parte
+        Um detalhe
+        Outro detalhe
+    Segunda parte
+        [VERDADE] Uma afirmação
+        [FALSO] Outra afirmação"></textarea>
+      <p class="p-hint" style="margin:8px 0">Dicas: <b>**negrito**</b>, <mark>==marca-texto==</mark>, <b>[VERDADE]</b>, <b>[FALSO]</b> ou <b>[NÃO É BEM ASSIM]</b> no início vira etiqueta, e endereços https://… viram links.</p>
+      <label class="opt"><input type="radio" name="mode" value="replace" ${hasSel ? '' : 'checked'}> Substituir o mapa atual (a primeira linha vira o tópico central)</label>
+      <label class="opt" ${hasSel ? '' : 'style="opacity:.45"'}><input type="radio" name="mode" value="add" ${hasSel ? 'checked' : 'disabled'}> Adicionar dentro do tópico selecionado${hasSel ? ': <b>' + esc(plain(node(S.sel).text).slice(0, 40) || 'Tópico') + '</b>' : ''}</label>`,
+    buttons: [{ text: 'Cancelar', value: () => null }, {
+      text: 'Criar mapa', kind: 'primary', value: b => {
+        const v = b.querySelector('#scr').value; if (!v.trim()) { toast('Cole o roteiro na caixa de texto.'); return undefined; }
+        return { txt: v, mode: b.querySelector('input[name=mode]:checked').value };
+      }
+    }],
+    onOpen: b => { const t = b.querySelector('#scr'); if (prefill) t.value = prefill; t.focus(); t.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); document.execCommand('insertText', false, '\t'); } }); }
+  }).then(v => {
+    if (!v) return;
+    const items = parseScript(v.txt);
+    if (!items.length) return;
+    if (v.mode === 'add' && node(S.sel)) {
+      const t = node(S.sel);
+      mutate(() => { t.children.push(...items); t.collapsed = false; }, { render: { focus: { node: t.id } } });
+    } else {
+      mutate(() => {
+        const cover = M.root.images;
+        if (items.length === 1) { M.root = items[0]; M.root.images = cover; M.root.tag = null; }
+        else { M.root.children = items; }
+        M.root.collapsed = false;
+      }, { render: { focus: 'all' } });
+      setSel(null);
+    }
+    toast(`${items.reduce((s, n) => s + countNodes(n), 0)} tópicos criados.`);
+  });
+}
+
+/* =====================================================================
+   ARMAZENAMENTO (IndexedDB)
+   ===================================================================== */
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      if (!window.indexedDB) return rej(new Error('sem IndexedDB'));
+      const q = indexedDB.open('ramifica-mapas', 2);
+      q.onupgradeneeded = () => {
+        const d = q.result;
+        if (!d.objectStoreNames.contains('maps')) d.createObjectStore('maps', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('info')) d.createObjectStore('info', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('images')) d.createObjectStore('images');   // chave: "<mapa>|<imagem>"
+      };
+      q.onsuccess = () => { this.db = q.result; res(); };
+      q.onerror = () => rej(q.error);
+      q.onblocked = () => rej(new Error('bloqueado'));
+    });
+  },
+  req(store, mode, fn) {
+    return new Promise((res, rej) => {
+      if (!this.db) return rej(new Error('sem banco'));
+      const tx = this.db.transaction(store, mode); let out;
+      const r = fn(Array.isArray(store) ? store.map(s => tx.objectStore(s)) : tx.objectStore(store));
+      if (r) r.onsuccess = () => { out = r.result; };
+      tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('abortado'));
+    });
+  },
+  list() { return this.req('info', 'readonly', s => s.getAll()); },
+  /* grava o mapa; as imagens ficam num depósito separado e só as novas são gravadas */
+  putMap(m, imgIds) {
+    const rec = { id: m.id, name: m.name, created: m.created, updated: m.updated, root: m.root, imgs: Object.keys(m.images) };
+    const info = { id: m.id, name: m.name, updated: m.updated, created: m.created, count: countNodes(m.root) };
+    return this.req(['maps', 'info', 'images'], 'readwrite', ([a, b, c]) => {
+      a.put(rec); b.put(info);
+      for (const id of imgIds) if (m.images[id]) c.put(m.images[id], m.id + '|' + id);
+    });
+  },
+  putAll(m) { return this.putMap(m, Object.keys(m.images)); },
+  /* lê o mapa completo, com imagens. Mapas antigos (imagens dentro do registro) também funcionam. */
+  getFull(id) {
+    return new Promise((res, rej) => {
+      if (!this.db) return rej(new Error('sem banco'));
+      const tx = this.db.transaction(['maps', 'images'], 'readonly');
+      let rec = null;
+      const r = tx.objectStore('maps').get(id);
+      r.onsuccess = () => {
+        rec = r.result || null;
+        if (!rec) return;
+        if (rec.images && !rec.imgs) { rec.legacy = true; return; }
+        rec.images = {};
+        const st = tx.objectStore('images');
+        for (const iid of rec.imgs || []) { const q = st.get(id + '|' + iid); q.onsuccess = () => { if (q.result) rec.images[iid] = q.result; }; }
+      };
+      tx.oncomplete = () => { if (rec) delete rec.imgs; res(rec); };
+      tx.onerror = () => rej(tx.error);
+    });
+  },
+  delImages(mapId, ids) { return this.req('images', 'readwrite', s => { ids.forEach(i => s.delete(mapId + '|' + i)); }); },
+  del(id) {
+    return this.req(['maps', 'info', 'images'], 'readwrite', ([a, b, c]) => {
+      a.delete(id); b.delete(id); c.delete(IDBKeyRange.bound(id + '|', id + '|￿'));
+    });
+  },
+};
+let saveT = 0, saving = false, dirty = false;
+let savedImgs = new Set();          // imagens do mapa atual que já estão gravadas
+function markDirty() {
+  if (!M) return;
+  dirty = true; M.updated = Date.now();
+  setSaveState('Salvando…');
+  clearTimeout(saveT); saveT = setTimeout(flushSave, 450);
+}
+function setSaveState(t, err) { const s = $('#saveState'); s.textContent = t; s.classList.toggle('err', !!err); }
+async function flushSave() {
+  clearTimeout(saveT);
+  if (!dirty || !M) return;
+  if (saving) { saveT = setTimeout(flushSave, 200); return; }
+  saving = true; dirty = false;
+  try {
+    const fresh = Object.keys(M.images).filter(id => !savedImgs.has(id));
+    await DB.putMap(M, fresh);
+    fresh.forEach(id => savedImgs.add(id));
+    setSaveState('Salvo');
+  } catch (e) {
+    console.error(e); dirty = true;
+    setSaveState('Não foi possível salvar', true);
+  }
+  saving = false;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
+window.addEventListener('pagehide', flushSave);
+window.addEventListener('beforeunload', () => { if (dirty) flushSave(); });
+
+function loadSettings() { try { Object.assign(S.settings, JSON.parse(localStorage.getItem('ramifica-config') || '{}')); } catch (e) { } }
+function saveSettings() { try { localStorage.setItem('ramifica-config', JSON.stringify(S.settings)); } catch (e) { } }
+
+/* persisted: as imagens de m já estão gravadas no depósito deste mapa */
+async function openMap(m, persisted) {
+  await flushSave();
+  if (S.editing) finishEdit(true);
+  if (S.mode === 'present') exitPresent();
+  for (const r of [...els.values()]) destroyRec(r);
+  const legacy = !!m.legacy; delete m.legacy;
+  M = normalizeMap(m);
+  U.length = 0; R.length = 0; updateUndoBtns();
+  S.sel = null;
+  // limpa imagens que não são mais usadas (só ao abrir, para não pesar o salvamento)
+  const used = new Set(); (function rec(n) { n.images.forEach(i => used.add(i)); n.children.forEach(rec); })(M.root);
+  const unused = Object.keys(M.images).filter(k => !used.has(k));
+  unused.forEach(k => delete M.images[k]);
+  savedImgs = new Set(persisted && !legacy ? Object.keys(M.images) : []);
+  if (unused.length && persisted && !legacy) DB.delImages(M.id, unused).catch(() => { });
+  if (unused.length || legacy || !persisted) { dirty = true; saveT = setTimeout(flushSave, 50); }
+  try { localStorage.setItem('ramifica-ultimo', M.id); } catch (e) { }
+  $('#mapName').textContent = M.name;
+  document.title = M.name + ' — Ramifica';
+  rebuildIndex();
+  render({ animate: false });
+  render({ animate: false, focus: 'all' });
+  renderPanel();
+}
+function newMapObj(name) { return { id: uid(), name, created: Date.now(), updated: Date.now(), images: {}, root: newNode('Tema central') }; }
+
+/* ---------------- gaveta “Meus mapas” ---------------- */
+async function openDrawer() {
+  await flushSave();
+  closeDrawer();
+  const dr = document.createElement('div'); dr.id = 'drawer';
+  dr.innerHTML = `<div class="dh"><span>Meus mapas</span><button class="x" data-a="close">×</button></div><div class="db"><div class="acts" style="margin-bottom:12px"><button class="btn primary small" data-a="new">+ Novo mapa</button><button class="btn small" data-a="example">Criar mapa de exemplo</button></div>${STORAGE_WARN}<div id="mapList">Carregando…</div></div>`;
+  document.body.appendChild(dr);
+  const back = document.createElement('div'); back.id = 'drawerBack'; back.style.cssText = 'position:fixed;inset:0;z-index:79;background:rgba(0,0,0,.35)';
+  back.onclick = closeDrawer; document.body.appendChild(back);
+  dr.addEventListener('click', drawerClick);
+  refreshDrawer();
+}
+function closeDrawer() { $('#drawer')?.remove(); $('#drawerBack')?.remove(); }
+async function refreshDrawer() {
+  const box = $('#mapList'); if (!box) return;
+  let list = [];
+  try { list = await DB.list(); } catch (e) { box.innerHTML = '<p>Não foi possível ler os mapas salvos.</p>'; return; }
+  list.sort((a, b) => b.updated - a.updated);
+  box.innerHTML = list.map(m => `<div class="mapItem ${m.id === M.id ? 'cur' : ''}" data-id="${m.id}" data-a="open">
+    <div class="n">${esc(m.name)}</div><div class="m">${m.count} tópicos · atualizado em ${fmtDate(m.updated)}${m.id === M.id ? ' · <b style="color:#ffd23f">aberto</b>' : ''}</div>
+    <div class="ma"><button data-a="rename">Renomear</button><button data-a="dup">Duplicar</button><button data-a="export">Salvar cópia</button><button class="del" data-a="del">Apagar</button></div></div>`).join('') || '<p style="color:#777">Nenhum mapa salvo.</p>';
+}
+async function drawerClick(e) {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, item = b.closest('.mapItem'), id = item && item.dataset.id;
+  e.stopPropagation();
+  if (a === 'close') return closeDrawer();
+  if (a === 'new') {
+    const name = await askText('Novo mapa', 'Nome do novo mapa:', 'Novo mapa', 'Criar');
+    if (!name) return;
+    const m = newMapObj(name); m.root.text = esc(name);
+    await flushSave(); await DB.putAll(m); closeDrawer(); await openMap(m, true); setSel(M.root.id);
+    toast('Mapa criado. Pressione <b>Tab</b> para adicionar tópicos.');
+    return;
+  }
+  if (a === 'example') { const m = makeExample(); await flushSave(); await DB.putAll(m); closeDrawer(); await openMap(m, true); return; }
+  if (!id) return;
+  if (a === 'open') { if (id !== M.id) { const m = await DB.getFull(id); if (m) await openMap(m, true); } closeDrawer(); return; }
+  if (a === 'rename') {
+    await flushSave();
+    const cur = id === M.id ? M : await DB.getFull(id);
+    const name = await askText('Renomear mapa', 'Novo nome:', cur.name, 'Renomear'); if (!name) return;
+    if (id === M.id) renameCurrent(name); else { cur.name = name; if (cur.legacy) { delete cur.legacy; await DB.putAll(cur); } else await DB.putMap(cur, []); }
+    refreshDrawer(); return;
+  }
+  if (a === 'dup') {
+    await flushSave();
+    const m = await DB.getFull(id); if (!m) return;
+    delete m.legacy;
+    const name = m.name; m.id = uid(); m.name = name + ' (cópia)'; m.created = m.updated = Date.now();
+    await DB.putAll(m); toast('Mapa duplicado.'); refreshDrawer(); return;
+  }
+  if (a === 'export') { await flushSave(); const m = id === M.id ? M : await DB.getFull(id); if (m) exportMap(m); return; }
+  if (a === 'del') {
+    const info = (await DB.list()).find(x => x.id === id);
+    const ok = await askConfirm('Apagar mapa', `Tem certeza que deseja apagar <b>“${esc(info ? info.name : '')}”</b>? Isso não pode ser desfeito. Se quiser guardar, use “Salvar cópia” antes.`, 'Apagar');
+    if (!ok) return;
+    if (id === M.id) { clearTimeout(saveT); dirty = false; }
+    await DB.del(id);
+    if (id === M.id) {
+      const list = (await DB.list()).sort((x, y) => y.updated - x.updated);
+      let m = list.length ? await DB.getFull(list[0].id) : null;
+      if (!m) { m = newMapObj('Novo mapa'); await DB.putAll(m); }
+      await openMap(m, true);
+    }
+    toast('Mapa apagado.'); refreshDrawer();
+  }
+}
+function renameCurrent(name) { M.name = name; $('#mapName').textContent = name; document.title = name + ' — Ramifica'; markDirty(); }
+
+/* ---------------- salvar / abrir cópia ---------------- */
+function copyFileName(m) {
+  const safe = (m.name || 'mapa').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 80) || 'mapa';
+  const d = new Date(); const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return `${safe} (${stamp}).ramifica.json`;
+}
+async function exportMap(m) {
+  const data = JSON.stringify({ formato: 'ramifica-mapa', versao: 2, salvoEm: new Date().toISOString(), mapa: { id: m.id, name: m.name, created: m.created, updated: m.updated, root: m.root, images: m.images } });
+  if (TAURI) {
+    try {
+      const path = await TAURI.dialog.save({ title: 'Salvar cópia do mapa', defaultPath: copyFileName(m), filters: [{ name: 'Cópia do Ramifica', extensions: ['json'] }] });
+      if (!path) return;
+      await TAURI.core.invoke('gravar_arquivo', { caminho: path, conteudo: data });
+      toast('Cópia salva em:<br><b>' + esc(path) + '</b>', 4500);
+    } catch (e) { console.error(e); toast('Não foi possível salvar a cópia: ' + esc(e), 5000); }
+    return;
+  }
+  const blob = new Blob([data], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = copyFileName(m);
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('Cópia baixada (verifique a pasta <b>Downloads</b>).', 3500);
+}
+async function pickCopy() {
+  if (!TAURI) { $('#fileMap').click(); return; }
+  try {
+    const path = await TAURI.dialog.open({ title: 'Abrir cópia de um mapa', multiple: false, directory: false, filters: [{ name: 'Cópia do Ramifica', extensions: ['json', 'ramifica'] }] });
+    if (!path) return;
+    importText(await TAURI.core.invoke('ler_arquivo', { caminho: path }));
+  } catch (e) { console.error(e); toast('Não foi possível abrir o arquivo: ' + esc(e), 5000); }
+}
+async function importFile(file) { importText(await file.text()); }
+async function importText(txt) {
+  try {
+    const o = JSON.parse(txt);
+    const m = o && o.mapa ? o.mapa : o;
+    if (!m || !m.root) throw new Error('formato');
+    await flushSave();
+    const list = await DB.list().catch(() => []);
+    if (list.some(x => x.id === m.id)) {
+      const ok = await dialog({
+        title: 'Abrir cópia', html: `<p>Já existe um mapa com esta origem (<b>${esc(m.name)}</b>). O que deseja fazer?</p>`,
+        buttons: [{ text: 'Cancelar', value: () => null }, { text: 'Abrir como novo mapa', value: () => 'new' }, { text: 'Substituir o existente', kind: 'danger', value: () => 'replace' }]
+      });
+      if (!ok) return;
+      if (ok === 'new') { m.id = uid(); m.name = m.name + ' (restaurado)'; }
+      else { if (m.id === M.id) { clearTimeout(saveT); dirty = false; } await DB.del(m.id); }
+    }
+    normalizeMap(m);
+    await DB.putAll(m);
+    await openMap(m, true);
+    closeDrawer();
+    toast(`Cópia “${esc(m.name)}” aberta.`);
+  } catch (e) {
+    console.error(e);
+    toast('Este arquivo não é uma cópia válida do Ramifica.', 3500);
+  }
+}
+$('#fileMap').addEventListener('change', e => { const f = e.target.files[0]; if (f) importFile(f); e.target.value = ''; });
+
+/* =====================================================================
+   MAPA DE EXEMPLO (imagens desenhadas aqui mesmo, sem internet)
+   ===================================================================== */
+function makeImg(w, h, fn) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); fn(g, w, h);
+  return { data: c.toDataURL('image/webp', 0.86), thumb: makeThumb(c, w, h), w, h };
+}
+function rnd(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function drawCover(g, w, h) {
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0a1233'); bg.addColorStop(.6, '#24124a'); bg.addColorStop(1, '#3b1b4f');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const r = rnd(7);
+  for (let i = 0; i < 260; i++) { g.globalAlpha = .25 + r() * .75; g.fillStyle = '#fff'; g.beginPath(); g.arc(r() * w, r() * h * .75, r() * 1.8 + .3, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  const mx = w * .72, my = h * .32;
+  const glow = g.createRadialGradient(mx, my, 40, mx, my, 300); glow.addColorStop(0, 'rgba(255,236,180,.45)'); glow.addColorStop(1, 'rgba(255,236,180,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, w, h);
+  const mc = document.createElement('canvas'); mc.width = mc.height = 220; const mg = mc.getContext('2d');
+  mg.fillStyle = '#fff2c6'; mg.beginPath(); mg.arc(110, 110, 95, 0, 7); mg.fill();
+  mg.globalCompositeOperation = 'destination-out'; mg.beginPath(); mg.arc(155, 85, 88, 0, 7); mg.fill();
+  g.drawImage(mc, mx - 110, my - 110);
+  const hill = (y, amp, col, ph) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 10) g.lineTo(x, y + Math.sin(x / 210 + ph) * amp + Math.sin(x / 90 + ph * 2) * amp * .3); g.lineTo(w, h); g.fill(); };
+  hill(h * .74, 30, '#1a0f33', 1); hill(h * .84, 22, '#0d0920', 3);
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = 'bold 64px Segoe UI, sans-serif'; g.fillText('z', w * .22, h * .36); g.font = 'bold 48px Segoe UI, sans-serif'; g.fillText('z', w * .27, h * .27); g.font = 'bold 34px Segoe UI, sans-serif'; g.fillText('z', w * .31, h * .2);
+}
+function drawHypno(g, w, h) {
+  g.fillStyle = '#161618'; g.fillRect(0, 0, w, h);
+  const L = 120, T = 50, W = w - L - 40, H = h - T - 70;
+  const stages = ['Acordado', 'REM', 'N1', 'N2', 'N3'];
+  g.font = '600 20px Segoe UI, sans-serif'; g.textBaseline = 'middle';
+  stages.forEach((s, i) => { const y = T + i * H / 4; g.fillStyle = '#888'; g.fillText(s, 18, y); g.strokeStyle = '#2a2a2e'; g.lineWidth = 1; g.beginPath(); g.moveTo(L, y); g.lineTo(L + W, y); g.stroke(); });
+  const seq = [0, 2, 3, 4, 4, 3, 1, 2, 3, 4, 3, 1, 1, 2, 3, 3, 1, 1, 2, 3, 1, 1, 1, 0];
+  const grad = g.createLinearGradient(L, 0, L + W, 0); grad.addColorStop(0, '#a66bff'); grad.addColorStop(1, '#22c9b7');
+  g.strokeStyle = grad; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath();
+  let py = 0;
+  seq.forEach((v, i) => { const x = L + i * W / (seq.length - 1), y = T + v * H / 4; if (!i) g.moveTo(x, y); else { g.lineTo(x, py); g.lineTo(x, y); } py = y; });
+  g.stroke();
+  g.fillStyle = '#777'; g.font = '18px Segoe UI, sans-serif'; g.textAlign = 'center';
+  for (let i = 0; i <= 8; i++) g.fillText(i + 'h', L + i * W / 8, h - 30);
+}
+function drawWaves(g, w, h) {
+  g.fillStyle = '#121220'; g.fillRect(0, 0, w, h);
+  const cols = ['#a66bff', '#ff7f6e', '#22c9b7', '#ffd23f'];
+  cols.forEach((c, k) => { g.strokeStyle = c; g.lineWidth = 4; g.globalAlpha = .9; g.beginPath(); for (let x = 0; x <= w; x += 4) { const y = h / 2 + (k - 1.5) * 70 + Math.sin(x / (18 + k * 9) + k) * (18 + k * 6) * Math.sin(x / 160); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); });
+  g.globalAlpha = 1;
+}
+function drawEye(g, w, h) {
+  const bg = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * .6); bg.addColorStop(0, '#1d2a44'); bg.addColorStop(1, '#0b0f18');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#e8eef8'; g.beginPath(); g.moveTo(w * .18, h / 2); g.quadraticCurveTo(w / 2, h * .08, w * .82, h / 2); g.quadraticCurveTo(w / 2, h * .92, w * .18, h / 2); g.fill();
+  const ir = g.createRadialGradient(w * .56, h / 2, 5, w * .56, h / 2, 95); ir.addColorStop(0, '#7fe3d8'); ir.addColorStop(.6, '#1f9c8f'); ir.addColorStop(1, '#0d4a44');
+  g.fillStyle = ir; g.beginPath(); g.arc(w * .56, h / 2, 95, 0, 7); g.fill();
+  g.fillStyle = '#05080c'; g.beginPath(); g.arc(w * .56, h / 2, 38, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(w * .59, h * .43, 12, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 3; g.setLineDash([10, 12]);
+  g.beginPath(); g.moveTo(w * .3, h * .88); g.lineTo(w * .7, h * .88); g.stroke(); g.setLineDash([]);
+}
+function drawDream(g, w, h) {
+  const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#2b1055'); bg.addColorStop(1, '#0f3a55');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const r = rnd(3); const cols = ['#ff7f6e', '#ffd23f', '#a66bff', '#22c9b7', '#ff4d5e'];
+  g.filter = 'blur(6px)';
+  for (let i = 0; i < 26; i++) { g.globalAlpha = .35 + r() * .45; g.fillStyle = cols[i % cols.length]; g.beginPath(); g.arc(r() * w, r() * h, 20 + r() * 70, 0, 7); g.fill(); }
+  g.filter = 'none'; g.globalAlpha = 1;
+  g.fillStyle = '#fff'; g.beginPath();
+  [[.36, .55, 70], [.48, .45, 90], [.6, .55, 70], [.48, .6, 75]].forEach(([x, y, rr]) => { g.moveTo(w * x + rr, h * y); g.arc(w * x, h * y, rr, 0, 7); });
+  g.globalAlpha = .9; g.fill(); g.globalAlpha = 1;
+}
+function drawRoom(g, w, h) {
+  g.fillStyle = '#0f0f16'; g.fillRect(0, 0, w, h);
+  const wx = w * .56, wy = h * .14, ww = w * .32, wh = h * .42;
+  const sky = g.createLinearGradient(0, wy, 0, wy + wh); sky.addColorStop(0, '#0d1d45'); sky.addColorStop(1, '#2a1a55');
+  g.fillStyle = sky; g.fillRect(wx, wy, ww, wh);
+  g.fillStyle = '#fff2c6'; g.beginPath(); g.arc(wx + ww * .68, wy + wh * .35, 26, 0, 7); g.fill();
+  g.strokeStyle = '#2b2b38'; g.lineWidth = 10; g.strokeRect(wx, wy, ww, wh); g.beginPath(); g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh); g.stroke();
+  const light = g.createLinearGradient(wx, wy + wh, wx - 120, h); light.addColorStop(0, 'rgba(160,170,255,.14)'); light.addColorStop(1, 'rgba(160,170,255,0)');
+  g.fillStyle = light; g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx + ww, wy + wh); g.lineTo(wx + ww - 60, h); g.lineTo(wx - 200, h); g.fill();
+  g.fillStyle = '#25253a'; g.fillRect(w * .08, h * .62, w * .55, h * .2);
+  g.fillStyle = '#3a3a5c'; g.fillRect(w * .08, h * .56, w * .16, h * .1);
+  g.fillStyle = '#30305a'; g.fillRect(w * .22, h * .58, w * .41, h * .1);
+  g.fillStyle = '#1a1a28'; g.fillRect(w * .06, h * .5, w * .025, h * .4); g.fillRect(w * .62, h * .7, w * .02, h * .2);
+}
+function makeExample() {
+  const images = {};
+  const img = (fn, w, h) => { const id = 'img_' + uid(); images[id] = makeImg(w, h, fn); return id; };
+  const N = (text, o = {}, kids = []) => newNode(md(text), Object.assign({ children: kids }, o));
+  const tag = i => ({ ...TAG_PRESETS[i] });
+  const root = N('Como funciona o sono', { images: [img(drawCover, 1280, 720)] }, [
+    N('Os ciclos do sono', { collapsed: true }, [
+      N('Cada ciclo dura cerca de ==90 minutos== e se repete de 4 a 6 vezes por noite', { images: [img(drawHypno, 960, 540)] }),
+      N('Sono leve (N1 e N2)', { collapsed: true }, [
+        N('Transição entre estar acordado e dormir'),
+        N('Ocupa cerca de **metade** da noite'),
+      ]),
+      N('Sono profundo (N3)', { collapsed: true }, [
+        N('Fase mais importante para a **recuperação do corpo**'),
+      ]),
+      N('Sono REM', { collapsed: true }, [
+        N('Fase dos **sonhos mais vívidos**', { images: [img(drawDream, 900, 600), img(drawEye, 900, 600), img(drawWaves, 900, 600)] }),
+        N('O nome vem do inglês ==Rapid Eye Movement==: os olhos se movem rápido'),
+      ]),
+    ]),
+    N('Mitos e verdades', { collapsed: true }, [
+      N('Telas muito iluminadas à noite podem **atrasar** o sono', { tag: tag(0) }),
+      N('Dá para compensar ==toda== a falta de sono no fim de semana', { tag: tag(1) }),
+      N('Todo mundo precisa de exatamente 8 horas', { tag: tag(2), collapsed: true }, [
+        N('A necessidade **varia com a idade** e de pessoa para pessoa'),
+      ]),
+      N('Muitos mamíferos e aves também têm sono REM', { tag: { text: 'CURIOSIDADE', color: '#4da3ff' } }),
+    ]),
+    N('Hábitos que ajudam', { collapsed: true }, [
+      N('Horários **regulares** para deitar e acordar'),
+      N('Quarto escuro, silencioso e fresco', { images: [img(drawRoom, 900, 560)] }),
+      N('Evitar cafeína no fim da tarde'),
+      N('Luz do sol pela manhã ajuda a ==acertar o relógio biológico=='),
+    ]),
+    N('Fatores que atrapalham', { collapsed: true }, [
+      N('Estresse e ansiedade'),
+      N('Barulho e luz no quarto'),
+      N('Refeições pesadas antes de deitar'),
+    ]),
+    N('Para saber mais', { collapsed: true }, [
+      N('Leituras recomendadas', {
+        links: [
+          { title: 'Sono — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Sono' },
+          { title: 'Sono REM — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Sono_REM' },
+          { title: 'Ritmo circadiano — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Ritmo_circadiano' },
+        ]
+      }),
+      N('Este tópico tem um texto **bem mais longo**, para mostrar que as linhas quebram sozinhas e que ==nada se sobrepõe== no mapa, mesmo com imagens e etiquetas.'),
+    ]),
+    N('Como usar este mapa', { collapsed: true }, [
+      N('Clique no **botão redondo** para abrir ou fechar um ramo'),
+      N('Pressione **P** para apresentar: **→** avança e **←** volta'),
+      N('**Tab** cria um filho, **Enter** cria um irmão, **F2** edita'),
+      N('Cole imagens com **Ctrl+V** ou arraste arquivos para o mapa'),
+      N('Use ==Colar roteiro== para transformar uma lista em mapa'),
+    ]),
+  ]);
+  return { id: uid(), name: 'Exemplo — Como funciona o sono', created: Date.now(), updated: Date.now(), images, root };
+}
+
+/* =====================================================================
+   BOTÕES E INÍCIO
+   ===================================================================== */
+$('#bMaps').onclick = openDrawer;
+$('#bScript').onclick = () => openScript();
+$('#bExport').onclick = async () => { await flushSave(); exportMap(M); };
+$('#bImport').onclick = pickCopy;
+$('#bSettings').onclick = openSettings;
+$('#bHelp').onclick = openHelp;
+$('#bPresent').onclick = () => enterPresent();
+$('#bUndo').onclick = undo;
+$('#bRedo').onclick = redo;
+$('#mapName').onclick = async () => { const n = await askText('Renomear mapa', 'Nome do mapa:', M.name, 'Renomear'); if (n) renameCurrent(n); };
+$('#bExpand').onclick = () => { setAllCollapsed(false, true); render({ focus: 'all' }); };
+$('#bCollapse').onclick = () => { setAllCollapsed(true, false); render({ focus: 'all', maxS: 1.15 }); };
+$('#bCenter').onclick = () => render({ focus: 'all' });
+async function toggleFullscreen() {
+  if (TAURI) {
+    try { const w = TAURI.window.getCurrentWindow(); await w.setFullscreen(!(await w.isFullscreen())); } catch (e) { console.error(e); toast('Tela cheia indisponível.'); }
+    return;
+  }
+  if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => toast('Tela cheia indisponível. Tente a tecla F11.'));
+}
+$('#bFull').onclick = toggleFullscreen;
+window.addEventListener('keydown', e => { if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); } });
+if (TAURI) {
+  // comportamento de programa: sem menu de navegador, sem recarregar ou imprimir por engano
+  window.addEventListener('contextmenu', e => { if (!isTyping(e.target)) e.preventDefault(); });
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && (k === 'r' || k === 'p' || k === 'f' || k === 'g' || k === 'u' || k === 'j'))) e.preventDefault();
+  }, true);
+}
+window.addEventListener('resize', () => { if (S.editing) positionFmt(); });
+
+async function boot() {
+  loadSettings();
+  let ok = true;
+  try { await DB.open(); } catch (e) { ok = false; }
+  let m = null;
+  if (ok) {
+    try {
+      const list = await DB.list();
+      if (list.length) {
+        const last = localStorage.getItem('ramifica-ultimo');
+        m = (last && await DB.getFull(last)) || await DB.getFull(list.sort((a, b) => b.updated - a.updated)[0].id);
+      }
+    } catch (e) { console.error(e); }
+  }
+  let persisted = !!m;
+  if (!m) { m = makeExample(); if (ok) { try { await DB.putAll(m); persisted = true; } catch (e) { } } }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
+  await openMap(m, persisted);
+  if (!ok) { setSaveState('Sem salvamento automático', true); toast('Este navegador bloqueou o salvamento automático. Use “Salvar cópia” para não perder o trabalho.', 6000); }
+  if (!TAURI) showBanner();
+  updateUndoBtns();
+}
+window.__ramifica = { S, els, get M() { return M; }, render, flushSave, enterPresent, exitPresent, presNext, presPrev, undo, redo, parseScript, importFile, exportMap, DB, IDX: () => IDX };
+boot();
+</script>
+</body>
+</html>
