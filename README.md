@@ -39,7 +39,7 @@ Os ramos começam fechados e abrem na ordem do roteiro, com animação suave. A 
 <td width="50%" valign="top">
 
 ### ✍️ Desenhe e escreva à mão
-Com a **Caneta** (tecla **D**), arraste de um tópico para fora e desenhe o ramo do seu jeito. Escreva o título com a sua letra usando mouse, mesa digitalizadora ou toque. Na apresentação, a escrita **se desenha sozinha**.
+Com a **Caneta** (tecla **D**), escreva direto no mapa com mouse, mesa digitalizadora ou toque. Depois ligue a escrita a um tópico com uma linha desenhada: ela vira um novo tópico na hora, sem janela nenhuma. Na apresentação, a escrita **se desenha sozinha**.
 
 </td>
 </tr>
@@ -99,7 +99,7 @@ Tudo é salvo automaticamente, com desfazer e refazer à vontade. Use **Salvar c
 
 1. **Comece pela tela inicial:** crie um mapa novo, cole um roteiro ou abra o mapa de exemplo, que mostra todos os recursos.
 2. **Monte o mapa:** clique em um tópico e use **Tab** para criar um filho e **Enter** para criar um irmão. Para editar o texto, dê um duplo clique ou aperte **F2**.
-3. **Enfeite:** o painel da direita muda a cor do ramo, coloca etiquetas e adiciona imagens e links. Aperte **D** para ativar a caneta ou **W** para escrever à mão no tópico selecionado.
+3. **Enfeite:** o painel da direita muda a cor do ramo, coloca etiquetas e adiciona imagens e links. Aperte **D** para ativar a caneta, escreva no mapa e ligue a escrita a um tópico com uma linha.
 4. **Grave:** aperte **F11** para a tela cheia e **P** para apresentar. **→** ou **Espaço** avançam, **←** volta e **Esc** sai.
 5. **Guarde uma cópia** de vez em quando em **Salvar cópia**.
 
@@ -115,7 +115,7 @@ Tudo é salvo automaticamente, com desfazer e refazer à vontade. Use **Salvar c
 | Apagar · desfazer · refazer | **Delete** · **Ctrl+Z** · **Ctrl+Y** |
 | Navegar entre tópicos | Setas · **Espaço** abre/fecha o ramo |
 | Mudar a ordem ou o pai | Arraste o tópico |
-| Caneta (desenhar ramos) | **D** · **Esc** desliga |
+| Caneta: escrever no mapa e ligar a um tópico | **D** · **Ctrl+Z** desfaz o traço · **Esc** desliga |
 | Escrever à mão | **W** (no bloco: **Ctrl+Z** desfaz o traço, **Enter** conclui) |
 | Colar imagem · link · lista | **Ctrl+V** (uma imagem vai para o tópico, um link vira link, uma lista abre “Colar roteiro”) |
 | Mover o mapa · zoom | Arraste o fundo · roda do mouse |
@@ -126,7 +126,9 @@ Tudo é salvo automaticamente, com desfazer e refazer à vontade. Use **Salvar c
 
 ### Caneta e escrita à mão
 
-- **Novo ramo desenhado:** com a caneta ativa, comece o traço **em cima de um tópico** e solte no espaço vazio. O ramo nasce com o formato do seu traço, e o bloco de escrita abre para você escrever o título. Se preferir, clique em *Digitar texto em vez disso*.
+- **Escreva e ligue:** com a caneta ativa, escreva em qualquer espaço vazio do mapa. Depois puxe uma linha **de um tópico até a escrita** (ou da escrita até o tópico): a escrita vira um tópico filho automaticamente e desliza para o lugar dela no mapa.
+- **Ou puxe a linha primeiro:** trace de um tópico para o espaço vazio e escreva perto da ponta. Quando você para de escrever por um instante, a escrita vira o tópico.
+- **Ctrl+Z** desfaz o último traço. Ao desligar a caneta, escritas que não foram ligadas a nenhum tópico são descartadas.
 - **Redesenhar uma linha:** trace do tópico pai até um filho que já existe.
 - **Mudar de lugar:** trace de um tópico até outro que não é filho dele; o segundo passa a ser filho do primeiro.
 - O mapa continua se organizando sozinho. A linha desenhada mantém o seu formato e se ajusta quando os tópicos mudam de posição.

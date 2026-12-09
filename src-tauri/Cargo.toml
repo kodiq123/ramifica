@@ -1,6 +1,6 @@
 [package]
 name = "ramifica"
-version = "1.1.0"
+version = "1.2.0"
 description = "Ramifica — mapas mentais para apresentar e gravar vídeos"
 edition = "2021"
 publish = false

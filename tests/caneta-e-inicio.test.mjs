@@ -44,67 +44,89 @@ ok('escrita aparece como vetor', await b.ev(`return document.querySelectorAll('.
 ok('linha desenhada aparece', await b.ev(H + `const n=A.M.root.children.find(c=>c.line);return A.els.get(n.id).path.getAttribute('pathLength')==='1'`));
 ok('sem sobreposição (com escrita)', (await b.ev(H + `return overlaps()`)).length === 0);
 
-// ---------- caneta: novo ramo + escrita
+// ---------- caneta: escrever direto no mapa e ligar com uma linha (sem janela)
+// câmera fixa: tópico central no ponto (700,450) da tela; o lado esquerdo fica vazio
+const cam = async () => { await b.ev(H + `A.S.cam={s:0.8,x:700,y:450}; A.render({animate:false});`); await sleep(100); };
+const drafts = () => b.ev(`return document.querySelectorAll('#drafts path').length`);
+const newest = async before => b.ev(H + `const ids=new Set(${JSON.stringify(before)}); let f=null; (function rec(n){ if(!ids.has(n.id)) f=f||n; n.children.forEach(rec)})(A.M.root); return f && {id:f.id, ink:f.ink?f.ink.strokes.length:0, line:!!f.line, parent:A.IDX().get(f.id).p.id}`);
+const allIds = () => b.ev(H + `const o=[];(function rec(n){o.push(n.id);n.children.forEach(rec)})(A.M.root);return o`);
 await b.key('d', { wait: 200 });
 ok('D liga a caneta', await b.ev(`return document.body.classList.contains('pen') && !document.querySelector('#penHint').hidden`));
-const c0 = await b.ev(H + `return count()`);
-const root = await b.ev(H + `return rect(A.M.root.id)`);
-await stroke(root.cx, root.cy + 40, root.x - 160, root.cy + 200, 30);
-ok('traço a partir do tópico abre o bloco de escrita', await b.ev(`return !!document.querySelector('.dlg.pad')`));
-await writeOnPad();
-ok('traços aparecem no bloco', await b.ev(`return document.querySelectorAll('.padarea svg path').length`) === 3);
+await cam();
+let ids = await allIds();
+const c0 = ids.length, rootId = await b.ev(H + `return A.M.root.id`);
+await stroke(150, 380, 190, 450, 6);
+await stroke(205, 440, 260, 395, 10);
+await stroke(275, 385, 330, 450, 8);
+ok('escrita fica no mapa como rascunho, sem janela', await drafts() === 3 && await b.ev(`return !document.querySelector('.dlg')`) && (await allIds()).length === c0);
 await b.key('z', { ctrl: true, wait: 100 });
-ok('Ctrl+Z desfaz traço no bloco', await b.ev(`return document.querySelectorAll('.padarea svg path').length`) === 2);
-await b.key('y', { ctrl: true, wait: 100 });
-await b.shot('pad');
-await b.key('Enter', { wait: 700 });
-const nn = await b.ev(H + `const n=A.M.root.children.find(c=>c.ink && !c.text && c.ink.strokes.length===3);return n&&{id:n.id,line:!!n.line,pts:n.line&&n.line.pts.length}`);
-ok('novo ramo com escrita e linha à mão', nn && nn.line && (await b.ev(H + `return count()`)) === c0 + 1, nn);
-ok('sem sobreposição após novo ramo', (await b.ev(H + `return overlaps()`)).length === 0);
+ok('Ctrl+Z desfaz o último traço da escrita', await drafts() === 2);
+await stroke(275, 385, 330, 450, 8);
+await b.shot('rascunho');
+await stroke(560, 450, 250, 425, 14);         // do tópico central até a escrita
+let nn = await newest(ids);
+ok('ligar a escrita ao tópico cria o tópico automaticamente', nn && nn.ink === 3 && nn.line && nn.parent === rootId && await drafts() === 0, nn);
+ok('nenhuma janela apareceu', await b.ev(`return !document.querySelector('.dlg')`));
+ok('sem sobreposição após o novo tópico', (await b.ev(H + `return overlaps()`)).length === 0);
+await sleep(500);
+const st = await b.ev(H + `const el=A.els.get(${JSON.stringify(nn.id)}).el; const cs=getComputedStyle(el); return {sel:el.classList.contains('sel'), bg:cs.backgroundColor, sh:cs.boxShadow}`);
+ok('escrita selecionada sem quadrado em volta', st.sel && st.bg === 'rgba(0, 0, 0, 0)' && st.sh === 'none', st);
 await b.shot('caneta-novo');
 await b.key('z', { ctrl: true, wait: 500 });
-ok('Ctrl+Z remove o ramo desenhado (um passo só)', await b.ev(H + `return count()`) === c0);
+ok('Ctrl+Z remove o tópico escrito (um passo só)', (await allIds()).length === c0);
 await b.key('y', { ctrl: true, wait: 500 });
-ok('Ctrl+Y traz de volta com a escrita', await b.ev(H + `return !!A.M.root.children.find(c=>c.id===${JSON.stringify(nn.id)} && c.ink)`));
+ok('Ctrl+Y traz de volta com a escrita', await b.ev(H + `return !!A.IDX().get(${JSON.stringify(nn.id)})?.n.ink`));
 
-// cancelar o bloco descarta o tópico vazio
-const c1 = await b.ev(H + `return count()`);
-const root2 = await b.ev(H + `return rect(A.M.root.id)`);
-await stroke(root2.cx, root2.cy, root2.x - 120, root2.y - 40, 20);
-await b.key('Escape', { wait: 400 });
-ok('cancelar descarta o ramo vazio', await b.ev(H + `return count()`) === c1);
+// da escrita até o tópico (sentido contrário)
+await cam(); ids = await allIds();
+await stroke(150, 600, 200, 660, 6);
+await stroke(215, 650, 290, 610, 8);
+await stroke(240, 630, 640, 470, 30);         // começa na escrita e termina no tópico central
+nn = await newest(ids);
+ok('linha da escrita até o tópico também funciona', nn && nn.ink === 2 && nn.parent === rootId && await drafts() === 0, nn);
 
-// "digitar em vez disso"
-await stroke(root2.cx, root2.cy, root2.x - 140, root2.y + root2.h + 30, 20);
-await b.ev(`document.querySelector('.dlg.pad [data-p=type]').click()`); await sleep(300);
-ok('opção de digitar abre a edição de texto', await b.ev(`return !!window.__ramifica.S.editing`));
-await b.type('Ramo desenhado com texto'); await b.key('Enter', { wait: 400 });
-ok('ramo desenhado com texto digitado', await b.ev(H + `return A.M.root.children.some(c=>c.line && c.text==='Ramo desenhado com texto')`));
+// linha primeiro, escrita na ponta
+await cam(); ids = await allIds();
+await stroke(560, 420, 200, 200, 25);
+ok('linha sem escrita fica esperando', await drafts() === 1 && (await allIds()).length === ids.length);
+await stroke(170, 185, 210, 240, 6);
+await stroke(225, 230, 290, 190, 8);
+ok('escrita na ponta ainda não virou tópico enquanto escreve', (await allIds()).length === ids.length);
+await sleep(2100);
+nn = await newest(ids);
+ok('ao parar de escrever, vira tópico sozinho', nn && nn.ink === 2 && nn.line && nn.parent === rootId && await drafts() === 0, nn);
 
 // redesenhar a linha de um filho existente
-const mitos = await b.ev(H + `const n=A.M.root.children[1];return {id:n.id, r:rect(n.id)}`);
-const root3 = await b.ev(H + `return rect(A.M.root.id)`);
-await stroke(root3.cx, root3.cy, mitos.r.x + 30, mitos.r.cy, 25);
-ok('traçar até um filho redesenha a linha', await b.ev(H + `return !!A.M.root.children[1].line`));
-ok('não abre bloco ao redesenhar', await b.ev(`return !document.querySelector('.dlg.pad')`));
+await cam();
+const mitos = await b.ev(H + `const n=A.M.root.children.find(c=>c.text.includes('Mitos'));return {id:n.id, r:rect(n.id)}`);
+await stroke(600, 450, mitos.r.x + 30, mitos.r.cy, 25);
+ok('traçar até um filho redesenha a linha', await b.ev(H + `return !!A.IDX().get(${JSON.stringify(mitos.id)}).n.line`));
 // traço curto = clique (seleciona)
 await stroke(mitos.r.cx, mitos.r.cy, mitos.r.cx + 4, mitos.r.cy + 2, 0, 2);
 ok('traço curto seleciona o tópico', await b.ev(H + `return A.S.sel===${JSON.stringify(mitos.id)}`));
-await b.key('Escape', { wait: 200 });
+
+// ao sair da caneta: linha sem escrita e escrita solta são descartadas
+await cam(); ids = await allIds();
+await stroke(560, 480, 150, 760, 20);
+await stroke(420, 120, 470, 160, 5);
+ok('dois rascunhos pendentes', await drafts() === 2);
+await b.key('Escape', { wait: 300 });
 ok('Esc desliga a caneta', await b.ev(`return !document.body.classList.contains('pen')`));
+ok('rascunhos sem ligação são descartados', await drafts() === 0 && (await allIds()).length === ids.length);
+
 
 // W: escrever à mão no tópico selecionado
-await b.ev(H + `A.S.sel=A.M.root.children[1].id;`);
+await b.ev(H + `A.S.sel=${JSON.stringify(mitos.id)};`);
 await b.key('w', { wait: 300 });
 ok('W abre o bloco de escrita', await b.ev(`return !!document.querySelector('.dlg.pad')`));
 await writeOnPad();
 await b.ev(`document.querySelector('.dlg.pad [data-p=ok]').click()`); await sleep(600);
-ok('escrita aplicada ao tópico existente', await b.ev(H + `return !!A.M.root.children[1].ink`));
+ok('escrita aplicada ao tópico existente', await b.ev(H + `return !!A.IDX().get(${JSON.stringify(mitos.id)}).n.ink`));
 await b.key('z', { ctrl: true, wait: 400 });
-ok('desfazer a escrita', await b.ev(H + `return !A.M.root.children[1].ink`));
+ok('desfazer a escrita', await b.ev(H + `return !A.IDX().get(${JSON.stringify(mitos.id)}).n.ink`));
 await b.key('y', { ctrl: true, wait: 400 });
-await b.ev(H + `A.S.sel=A.M.root.children[1].id; document.querySelector('#bPen'); `);
-await b.ev(H + `const el=A.els.get(A.M.root.children[1].id).el; el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0})); document.querySelector('#stage').dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));`); await sleep(300);
+await b.ev(H + `A.S.sel=${JSON.stringify(mitos.id)}; document.querySelector('#bPen'); `);
+await b.ev(H + `const el=A.els.get(${JSON.stringify(mitos.id)}).el; el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0})); document.querySelector('#stage').dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));`); await sleep(300);
 ok('painel mostra a escrita e a linha', await b.ev(`return !!document.querySelector('#panel .p-ink svg') && !!document.querySelector('#panel [data-act=linedel]')`));
 await b.shot('painel-escrita');
 
