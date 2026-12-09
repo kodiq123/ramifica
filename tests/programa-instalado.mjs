@@ -1,6 +1,6 @@
 // Testa o programa instalado (WebView2) via protocolo de depuração.
-// Uso: node tests/programa-instalado.mjs "%LOCALAPPDATA%Ramificaamifica.exe"
-// Atenção: cria mapas de teste nos dados do programa.
+// Uso: node tests/programa-instalado.mjs "%LOCALAPPDATA%/Ramifica/ramifica.exe"
+// Atenção: cria mapas de teste nos dados do programa (faça backup da pasta %LOCALAPPDATA%/app.ramifica.mapas antes).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,13 +21,17 @@ async function start() {
   await send('Runtime.enable');
   const ev = async expr => { const r = await send('Runtime.evaluate', { expression: `(async()=>{ ${expr} })()`, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description); return r.result.result.value; };
   for (let i = 0; i < 50; i++) { if (await ev(`return !!(window.__ramifica && window.__ramifica.M)`).catch(() => false)) break; await sleep(200); }
+  await sleep(600);
+  const home = await ev(`return !!document.querySelector('#home')`);
+  await ev(`window.__ramifica.closeHome()`);
   const shot = async f => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(f, Buffer.from(r.result.data, 'base64')); };
-  return { proc, ev, logs, shot, close: async () => { try { await ev(`window.__TAURI__.window.getCurrentWindow().close()`); } catch (e) { } await sleep(1500); try { process.kill(proc.pid); } catch (e) { } await sleep(500); } };
+  return { home, proc, ev, logs, shot, close: async () => { try { await ev(`window.__TAURI__.window.getCurrentWindow().close()`); } catch (e) { } await sleep(1500); try { process.kill(proc.pid); } catch (e) { } await sleep(500); } };
 }
 const ok = (n, c, x = '') => console.log((c ? 'OK   ' : 'FALHA') + ' ' + n + (x !== '' ? ' ' + JSON.stringify(x) : ''));
 
 const tmp = path.resolve('tests/.tmp/copia-app.ramifica.json').replace(/\//g, '\\');
 let a = await start();
+ok('tela inicial aparece ao abrir o programa', a.home);
 ok('roda como programa (Tauri)', await a.ev(`return !!window.__TAURI__ && !!window.__TAURI__.core`));
 ok('mapa carregado', await a.ev(`return window.__ramifica.M.name`), await a.ev(`return window.__ramifica.M.name`));
 ok('APIs de diálogo, links e janela disponíveis', await a.ev(`const T=window.__TAURI__; return typeof T.dialog?.save==='function' && typeof T.dialog?.open==='function' && typeof T.opener?.openUrl==='function' && typeof T.window?.getCurrentWindow==='function'`));
