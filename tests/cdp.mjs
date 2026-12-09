@@ -16,7 +16,8 @@ export async function launch({ profile = 'profile', port = 9333, fresh = false }
   if (fresh) fs.rmSync(prof, { recursive: true, force: true });
   const proc = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--window-size=1600,900', '--no-first-run', '--no-default-browser-check', '--disable-gpu', 'about:blank'], { stdio: 'ignore' });
   let targets;
-  for (let i = 0; i < 50; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (targets.find(t => t.type === 'page')) break; } catch (e) { } await sleep(200); }
+  for (let i = 0; i < 150; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (targets.find(t => t.type === 'page')) break; } catch (e) { } await sleep(200); }
+  if (!targets) throw new Error('o navegador não abriu a tempo');
   const t = targets.find(t => t.type === 'page');
   const ws = new WebSocket(t.webSocketDebuggerUrl);
   await new Promise(r => ws.onopen = r);
