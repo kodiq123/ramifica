@@ -86,7 +86,7 @@ await b.key('Escape', { wait: 200 });
 ok('Esc fecha lightbox', await b.ev(`return !document.querySelector('#lb')`));
 // links
 await b.ev(H + `document.querySelector('#bExpand').click()`); await sleep(700);
-await b.ev(H + `A.render({focus:{node:find('Leituras').id}})`); await sleep(600);
+await b.key('Escape', { wait: 200 }); await b.ev(H + `A.render({focus:{node:find('Leituras').id}})`); await sleep(1000);
 const lk = await b.ev(H + `const r=A.els.get(find('Leituras').id).el.querySelector('.lnk').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,t:A.els.get(find('Leituras').id).el.querySelector('.lnk').textContent}`);
 ok('contador de links', lk.t === '3 links', lk.t);
 await b.click(lk.x, lk.y); await sleep(200);

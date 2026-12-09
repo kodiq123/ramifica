@@ -184,21 +184,6 @@ body.has-panel #corner{right:340px}
 kbd{display:inline-block;background:#2a2a2a;border:1px solid #444;border-bottom-width:2px;border-radius:5px;padding:1px 6px;font:12px var(--font);color:#eee;min-width:20px;text-align:center}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;font-size:13.5px}
 
-/* gaveta de mapas */
-#drawer{position:fixed;top:0;left:0;bottom:0;width:380px;z-index:80;background:#181818;border-right:1px solid #2c2c2c;box-shadow:20px 0 60px rgba(0,0,0,.5);display:flex;flex-direction:column;animation:slide .2s}
-@keyframes slide{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
-#drawer .dh{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 10px;font-weight:800;font-size:16px}
-#drawer .db{padding:0 14px 14px;overflow-y:auto;flex:1}
-.mapItem{border:1px solid #2a2a2a;background:#1e1e1e;border-radius:12px;padding:11px 12px;margin-bottom:8px;cursor:pointer}
-.mapItem:hover{border-color:#444}
-.mapItem.cur{border-color:var(--accent)}
-.mapItem .n{font-weight:700;font-size:14px;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mapItem .m{font-size:11.5px;color:#7a7a7a}
-.mapItem .ma{display:flex;gap:5px;margin-top:9px}
-.mapItem .ma button{background:#262626;border:1px solid #333;color:#bbb;border-radius:7px;font-size:11.5px;padding:4px 8px;cursor:pointer}
-.mapItem .ma button:hover{color:#fff;border-color:#555}
-.mapItem .ma button.del:hover{background:#5a1a1e;border-color:#8a2a30}
-
 /* avisos */
 #toasts{left:50%;transform:translateX(-50%);bottom:70px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:120}
 .toast{background:#262626;border:1px solid #3c3c3c;color:#eee;padding:10px 16px;border-radius:10px;font-size:13.5px;box-shadow:0 8px 30px rgba(0,0,0,.5);animation:fade .2s;max-width:80vw;text-align:center}
@@ -206,6 +191,102 @@ kbd{display:inline-block;background:#2a2a2a;border:1px solid #444;border-bottom-
 #banner .warn{margin:0;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 #presHint{left:50%;top:22px;transform:translateX(-50%);background:rgba(30,30,30,.85);border:1px solid #333;border-radius:999px;padding:8px 16px;font-size:13px;color:#ccc;transition:opacity .6s;pointer-events:none}
 #zoomInfo{font-size:12px;color:#777;min-width:44px;text-align:center;align-self:center}
+
+/* ---------- escrita e caneta ---------- */
+.node .ink{display:block;overflow:visible}
+.node .ink path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.node.has-ink .txt:empty{display:none}
+.node.has-ink.editing .txt{display:block}
+.node.has-ink .inkw + .txt:not(:empty){margin-top:6px}
+.node.d0 .inkw{margin-top:16px}
+.node.draw .ink path{stroke-dasharray:1;stroke-dashoffset:1;animation:inkdraw var(--d,.4s) cubic-bezier(.45,.05,.35,1) forwards;animation-delay:calc(var(--t,0s) + .18s)}
+@keyframes inkdraw{to{stroke-dashoffset:0}}
+body.pen #stage,body.pen .node{cursor:crosshair}
+#penLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15}
+#penLayer path{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(255,255,255,.25))}
+#penHint{left:50%;top:66px;transform:translateX(-50%);background:rgba(42,33,12,.94);border:1px solid #6a5218;color:#f3d89a;padding:8px 16px;border-radius:999px;font-size:12.5px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#penHint b{color:#ffe7a8}
+.btn.on{background:var(--accent);border-color:var(--accent);color:#111}
+.btn.on:hover{background:#ffdc5c;color:#111}
+.btn.ghost{background:transparent;border-color:transparent;color:#bbb}
+.btn.ghost:hover{background:#222;color:#fff}
+.p-ink{background:#141414;border:1px solid #262626;border-radius:10px;padding:10px;margin-bottom:10px;display:flex;justify-content:center}
+.p-ink .ink path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* bloco de escrita */
+.dlg.pad{width:min(1080px,96vw)}
+.padbar{display:flex;flex-wrap:wrap;gap:18px;align-items:center;padding:6px 20px 12px}
+.padbar .grp{display:flex;gap:7px;align-items:center}
+.padbar .lbl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#777;margin-right:3px}
+.chip{width:28px;height:28px;border-radius:50%;border:2px solid #333;cursor:pointer;padding:0}
+.chip.on{box-shadow:0 0 0 2px #1b1b1b,0 0 0 4px #fff}
+.chip.br{border:2px dashed rgba(255,255,255,.85)}
+.szb{height:30px;min-width:46px;border-radius:9px;border:1px solid #333;background:#232323;color:#bbb;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 8px}
+.szb.on{border-color:var(--accent);color:#fff;background:#2a2a2a}
+.szb i{display:block;border-radius:9px;background:currentColor;width:24px}
+.padarea{position:relative;margin:0 20px;border-radius:14px;overflow:hidden;border:1px solid #2c2c2c;
+  background:#141414 repeating-linear-gradient(to bottom,transparent 0,transparent 93px,rgba(255,255,255,.045) 94px,transparent 95px)}
+.padarea svg{display:block;width:100%;height:auto;aspect-ratio:1000/380;touch-action:none;cursor:crosshair}
+.padarea svg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.padhint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#4d4d4d;font-size:20px;pointer-events:none}
+
+/* ---------- tela inicial ---------- */
+#home{position:fixed;inset:0;z-index:70;background:#0d0d0d;overflow-y:auto;animation:fade .3s}
+#home::-webkit-scrollbar{width:10px}#home::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:10px}
+.hbg{position:fixed;inset:0;pointer-events:none;overflow:hidden;
+  background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1px);background-size:26px 26px}
+.hbg i{position:absolute;border-radius:50%;filter:blur(110px);opacity:.2;animation:float 18s ease-in-out infinite alternate}
+.hbg .g1{width:620px;height:620px;background:#a66bff;left:-180px;top:-200px}
+.hbg .g2{width:560px;height:560px;background:#ff4d5e;right:-160px;top:120px;animation-delay:-6s;opacity:.14}
+.hbg .g3{width:520px;height:520px;background:#22c9b7;left:30%;bottom:-320px;animation-delay:-12s;opacity:.13}
+@keyframes float{to{transform:translate(60px,40px) scale(1.08)}}
+.home-wrap{position:relative;max-width:1200px;margin:0 auto;padding:28px 44px 40px}
+.home-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:44px}
+.home-brand{display:flex;align-items:center;gap:12px;font-weight:850;font-size:19px;letter-spacing:.01em}
+.home-hero{display:grid;grid-template-columns:1.02fr .98fr;gap:40px;align-items:center;margin-bottom:56px}
+.eyebrow{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffd23f;background:rgba(255,210,63,.09);border:1px solid rgba(255,210,63,.22);padding:6px 12px;border-radius:999px;margin-bottom:20px}
+.home-hero h1{font-size:clamp(38px,4.6vw,60px);line-height:1.04;margin:0 0 20px;letter-spacing:-.025em;font-weight:850}
+.home-hero h1 .hl{background:linear-gradient(90deg,#ffd23f,#ff7f6e 45%,#a66bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.home-hero p{font-size:17.5px;color:#a3a3a3;line-height:1.6;margin:0 0 30px;max-width:540px}
+.home-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.home-actions .btn{padding:12px 18px;font-size:14.5px;border-radius:12px}
+.home-actions .btn.primary{padding:12px 22px;box-shadow:0 8px 30px rgba(255,210,63,.25)}
+.home-keys{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:#777}
+.hero-box{position:relative;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.08);padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.hero-art{display:block;width:100%;height:auto}
+.hero-art .h-ln{stroke-dasharray:1;stroke-dashoffset:1;animation:inkdraw .7s cubic-bezier(.45,.05,.35,1) forwards;animation-delay:calc(.35s + var(--i) * .16s)}
+.hero-art .h-bar{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);opacity:.9;animation:bar .55s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(.75s + var(--i) * .16s)}
+.hero-art .h-ink{stroke-dasharray:1;stroke-dashoffset:1;animation:inkdraw 1.2s ease forwards;animation-delay:1.9s}
+.hero-art .h-root{animation:pop .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes bar{to{transform:scaleX(1)}}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+.home-sec-h{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.home-sec-h h2{font-size:20px;margin:0;font-weight:800}
+.home-sec-h h2 span{color:#666;font-weight:600;font-size:15px;margin-left:4px}
+.home-sec-h .search{max-width:260px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.card{position:relative;background:#161616;border:1px solid #252525;border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s;outline:none}
+.card:hover,.card:focus-visible{transform:translateY(-3px);border-color:#3a3a3a;box-shadow:0 16px 44px rgba(0,0,0,.5)}
+.card.cur{border-color:rgba(255,210,63,.55)}
+.card .ci{aspect-ratio:16/9;background:#1b1b1b;position:relative;overflow:hidden}
+.card .ci img,.card .ci svg{display:block;width:100%;height:100%;object-fit:cover}
+.card .badge{position:absolute;left:10px;bottom:10px;background:var(--accent);color:#111;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px}
+.card .cb{padding:12px 14px 14px}
+.card .n{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+.card .m{font-size:12px;color:#7a7a7a}
+.card .ca{position:absolute;top:8px;right:8px;display:flex;gap:5px;opacity:0;transition:opacity .15s}
+.card:hover .ca,.card:focus-within .ca{opacity:1}
+.card .ca button{width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(17,17,17,.8);color:#ddd;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;backdrop-filter:blur(6px)}
+.card .ca button:hover{background:#2b2b2b;color:#fff}
+.card .ca button.del:hover{background:#6b1f24;border-color:#8a2a30}
+.card .ca svg{width:15px;height:15px}
+.ncard{border:1.5px dashed #333;background:transparent;border-radius:16px;color:#888;font:inherit;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:180px;cursor:pointer;transition:border-color .15s,color .15s}
+.ncard span{font-size:30px;font-weight:300;line-height:1}
+.ncard:hover{border-color:var(--accent);color:var(--accent)}
+.home-foot{margin-top:48px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.home-foot .warn{margin:0;max-width:680px}
+.home-foot .ver{font-size:12px;color:#555;white-space:nowrap}
+@media (max-width:920px){.home-hero{grid-template-columns:1fr}.hero-box{display:none}.home-wrap{padding:24px}}
 </style>
 </head>
 <body class="edit">
@@ -218,13 +299,14 @@ kbd{display:inline-block;background:#2a2a2a;border:1px solid #444;border-bottom-
 </div>
 
 <div id="topbar" class="ui edit-only">
-  <div id="brand">
+  <div id="brand" title="Tela inicial" style="cursor:pointer">
     <svg class="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1f1f1f"/><path d="M9 16h5q3 0 3-3V9q0-2 2-2h4M17 16v7q0 2 2 2h4M14 16h9" stroke="#ffd23f" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="8" cy="16" r="3" fill="#ff4d5e"/></svg>
     <span class="app">Ramifica</span>
     <span id="mapName" title="Clique para renomear">Mapa</span>
   </div>
-  <button class="btn" id="bMaps" title="Meus mapas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Meus mapas</button>
+  <button class="btn" id="bMaps" title="Tela inicial: seus mapas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Meus mapas</button>
   <button class="btn" id="bScript" title="Transformar uma lista com recuos em mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4h10M9 9h10M13 14h6M13 19h6M5 4v15"/></svg>Colar roteiro</button>
+  <button class="btn" id="bPen" title="Caneta: desenhar ramos e escrever à mão (D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg>Caneta</button>
   <button class="btn" id="bExport" title="Baixar um arquivo com o mapa e as imagens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Salvar cópia</button>
   <button class="btn" id="bImport" title="Restaurar um mapa a partir de um arquivo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Abrir cópia</button>
   <span class="sp"></span>
@@ -257,6 +339,8 @@ kbd{display:inline-block;background:#2a2a2a;border:1px solid #444;border-bottom-
 <div id="linkPop" class="ui" hidden></div>
 <div id="banner" class="ui edit-only" hidden></div>
 <div id="presHint" class="ui" hidden><b>→</b> ou <b>Espaço</b> avança · <b>←</b> volta · <b>Esc</b> sai</div>
+<svg id="penLayer"><path d=""/></svg>
+<div id="penHint" class="ui edit-only" hidden>✏️ <b>Caneta</b>: arraste de um tópico para fora para criar um ramo desenhado · trace até um filho para redesenhar a linha · <b>D</b> ou <b>Esc</b> sai</div>
 <div id="toasts" class="ui"></div>
 <input type="file" id="fileImg" accept="image/*" multiple hidden>
 <input type="file" id="fileMap" accept=".json,.ramifica,application/json" hidden>
@@ -340,7 +424,7 @@ function sanitize(html) {
 
 /* ---------------- modelo ---------------- */
 function newNode(text = '', extra = {}) {
-  return Object.assign({ id: uid(), text, tag: null, images: [], links: [], color: null, collapsed: false, children: [] }, extra);
+  return Object.assign({ id: uid(), text, tag: null, images: [], links: [], color: null, ink: null, line: null, collapsed: false, children: [] }, extra);
 }
 function normalizeNode(n, seen) {
   if (!n || typeof n !== 'object') n = {};
@@ -351,6 +435,8 @@ function normalizeNode(n, seen) {
   n.images = Array.isArray(n.images) ? n.images.filter(x => typeof x === 'string') : [];
   n.links = Array.isArray(n.links) ? n.links.map(l => ({ title: String(l.title || '').slice(0, 200), url: normUrl(l.url) })).filter(l => l.url) : [];
   n.color = /^#[0-9a-f]{3,8}$/i.test(n.color || '') ? n.color : null;
+  n.ink = normInk(n.ink);
+  n.line = normLine(n.line);
   n.collapsed = !!n.collapsed;
   n.children = Array.isArray(n.children) ? n.children.map(c => normalizeNode(c, seen)) : [];
   return n;
@@ -413,6 +499,7 @@ function nodeHTML(n, info) {
   } else if (n.tag && n.tag.text) {
     h += `<span class="tag" style="background:${esc(n.tag.color)};color:${textOn(n.tag.color)}">${esc(n.tag.text)}</span>`;
   }
+  if (n.ink) h += '<div class="inkw">' + inkSVG(n.ink, info.d, info.color) + '</div>';
   h += `<div class="txt">${n.text || ''}</div>`;
   if (info.d > 0 && n.images.length) {
     h += '<div class="imgs">' + n.images.map((id, i) => {
@@ -462,14 +549,15 @@ function render(o = {}) {
     const info = IDX.get(n.id);
     let r = els.get(n.id);
     if (r && r.isRoot !== (info.d === 0)) { destroyRec(r); r = null; }
-    if (!r) { r = createRec(n); r.isRoot = info.d === 0; }
+    if (!r) { r = createRec(n); r.isRoot = info.d === 0; if (o.animate !== false && n.ink) r.drawUntil = performance.now() + 2600; }
+    r.line = n.line ? n.line.pts : null;
     r.dying = false; r.ta = 1;
     r.pid = info.p ? info.p.id : null;
-    const sig = JSON.stringify([n.text, n.tag, n.images, n.links.length, info.d === 0 ? S.mode : '', info.d > 1 ? 2 : info.d]);
+    const sig = JSON.stringify([n.text, n.tag, n.images, n.links.length, info.d === 0 ? S.mode : '', info.d > 1 ? 2 : info.d, n.ink ? n.ink.id + info.color : '']);
     if (r.sig !== sig && S.editing !== n.id) { r.body.innerHTML = nodeHTML(n, info); r.sig = sig; }
     const kids = n.children.length;
     r.el.className = 'node ' + (info.d === 0 ? 'd0' : info.d === 1 ? 'd1' : 'dn') + (kids ? ' kids' : '') + (n.collapsed ? ' closed' : ' open') +
-      (S.mode === 'edit' && S.sel === n.id ? ' sel' : '') + (S.editing === n.id ? ' editing' : '') + (D && D.id === n.id ? ' dragging' : '');
+      (S.mode === 'edit' && S.sel === n.id ? ' sel' : '') + (S.editing === n.id ? ' editing' : '') + (D && D.id === n.id ? ' dragging' : '') + (n.ink ? ' has-ink' : '') + (r.drawUntil > performance.now() ? ' draw' : '');
     r.el.style.setProperty('--c', info.color);
     const togHTML = kids ? (showCount && n.collapsed ? String(kids) : CHEVRON) : '';
     if (r.togHTML !== togHTML) { r.tog.innerHTML = togHTML; r.togHTML = togHTML; }
@@ -485,7 +573,7 @@ function render(o = {}) {
   for (const n of vis) {
     const r = els.get(n.id);
     r.w = r.el.offsetWidth; r.h = r.el.offsetHeight;
-    const anchor = r.el.querySelector(r.isRoot ? '.cover, .cover-ph, .txt' : '.txt');
+    const anchor = r.el.querySelector(r.isRoot ? '.cover, .cover-ph, .inkw, .txt' : '.inkw, .txt');
     r.ay = anchor ? anchor.offsetTop + anchor.offsetHeight / 2 : r.h / 2;
     r.tog.style.top = r.ay + 'px';
   }
@@ -571,7 +659,13 @@ function draw() {
     if (!p) { r.path.style.display = 'none'; continue; }
     r.path.style.display = '';
     const x1 = p.x + p.w + 6, y1 = p.y + p.ay, x2 = r.x + 4, y2 = r.y + r.ay;
-    r.path.setAttribute('d', bracePath(x1, y1, x2, y2));
+    if (r.line && x2 - x1 > 4) {
+      r.path.setAttribute('d', handPath(x1, y1, x2, y2, r.line));
+      r.path.setAttribute('pathLength', '1'); r.path.style.strokeDasharray = '1'; r.path.style.strokeDashoffset = String(1 - r.a);
+    } else {
+      r.path.setAttribute('d', bracePath(x1, y1, x2, y2));
+      if (r.path.style.strokeDasharray) { r.path.removeAttribute('pathLength'); r.path.style.strokeDasharray = ''; r.path.style.strokeDashoffset = ''; }
+    }
     r.grad.setAttribute('x1', x1); r.grad.setAttribute('y1', 0);
     r.grad.setAttribute('x2', Math.max(x2, x1 + 1)); r.grad.setAttribute('y2', 0);
     r.path.style.opacity = r.a;
@@ -920,6 +1014,7 @@ stage.addEventListener('wheel', e => {
 
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 && e.button !== 1) return;
+  if (S.pen && S.mode === 'edit' && e.button === 0 && !e.target.closest('.tog')) { penStart(e); return; }
   const nodeEl = e.target.closest('.node');
   if (!e.target.closest('#linkPop')) closeLinkPop();
   if (e.button === 0 && e.target.closest('.tog') && nodeEl) {
@@ -947,6 +1042,7 @@ stage.addEventListener('pointerdown', e => {
   try { stage.setPointerCapture(e.pointerId); } catch (_) { }
 });
 stage.addEventListener('pointermove', e => {
+  if (PEN) { penMove(e); return; }
   if (!P) return;
   const dx = e.clientX - P.x0, dy = e.clientY - P.y0;
   if (!P.moved && Math.hypot(dx, dy) > 5) P.moved = true;
@@ -962,6 +1058,7 @@ stage.addEventListener('pointermove', e => {
   }
 });
 stage.addEventListener('pointerup', e => {
+  if (PEN) { penEnd(e); return; }
   if (!P) return;
   const p = P; P = null;
   stage.classList.remove('panning');
@@ -976,7 +1073,7 @@ stage.addEventListener('pointerup', e => {
   lastTap.id = p.id; lastTap.t = now;
   if (S.mode === 'present' && n.children.length) toggle(p.id);
 });
-stage.addEventListener('pointercancel', () => { P = null; stage.classList.remove('panning'); if (D) cancelDrag(); });
+stage.addEventListener('pointercancel', () => { penCancel(); P = null; stage.classList.remove('panning'); if (D) cancelDrag(); });
 const lastTap = { id: null, t: 0 };
 
 function startDrag(id) {
@@ -1037,7 +1134,7 @@ window.addEventListener('keydown', e => {
     e.preventDefault(); return;
   }
   if (document.querySelector('.back')) return; // diálogo aberto cuida das teclas
-  if ($('#drawer')) { if (k === 'Escape') closeDrawer(); return; }
+  if (homeOpen()) { if (k === 'Escape' && M) closeHome(); return; }
   if (!linkPop.hidden && k === 'Escape') { closeLinkPop(); e.preventDefault(); return; }
 
   if (S.editing) {
@@ -1064,6 +1161,9 @@ window.addEventListener('keydown', e => {
   if (ctrl && (k === 's' || k === 'S')) { e.preventDefault(); flushSave(); toast('Seu mapa é salvo automaticamente neste navegador. Para guardar um arquivo, use “Salvar cópia”.'); return; }
   if (ctrl) return;
   if (k === 'p' || k === 'P') { e.preventDefault(); enterPresent(); return; }
+  if (k === 'd' || k === 'D') { e.preventDefault(); setPen(!S.pen); return; }
+  if (k === 'w' || k === 'W') { e.preventDefault(); openInkPad(S.sel && IDX.has(S.sel) ? S.sel : M.root.id); return; }
+  if (k === 'Escape' && S.pen) { setPen(false); return; }
   const sel = S.sel && IDX.get(S.sel);
   if (k === 'Tab') { e.preventDefault(); addChild(sel ? S.sel : M.root.id); return; }
   if (k === 'Escape') { setSel(null); return; }
@@ -1119,6 +1219,7 @@ let idleT = 0, hintT = 0;
 function buildSteps() { const out = []; (function rec(n) { if (n.children.length) out.push(n.id); n.children.forEach(rec); })(M.root); return out; }
 function enterPresent(restart) {
   if (S.editing) finishEdit(true);
+  setPen(false);
   closeLinkPop();
   S.mode = 'present';
   document.body.classList.remove('edit'); document.body.classList.add('present');
@@ -1208,6 +1309,13 @@ function renderPanel() {
     ${n.links.map((l, i) => `<div class="lk"><div class="t"><div>${esc(l.title || l.url)}</div>${l.title ? `<div class="u">${esc(l.url)}</div>` : ''}</div><button class="x" data-act="lnkdel" data-i="${i}" title="Remover">×</button></div>`).join('')}
     <input class="inp" id="lnkUrl" placeholder="Endereço (https://…)" style="margin-bottom:6px">
     <div class="row"><input class="inp" id="lnkTitle" placeholder="Título (opcional)"><button class="btn small" data-act="lnkadd">Adicionar</button></div></div>`;
+  h += `<div class="p-sec"><div class="p-title">Escrita à mão</div>
+    ${n.ink ? `<div class="p-ink">${inkSVG(n.ink, 2, info.color, 270)}</div>` : ''}
+    <div class="acts"><button class="btn small" data-act="ink">✍️ ${n.ink ? 'Reescrever à mão' : 'Escrever à mão'} (W)</button>${n.ink ? '<button class="btn small" data-act="inkdel">Remover</button>' : ''}</div>
+    <div class="p-hint">A escrita aparece no lugar do texto e, na apresentação, ela se desenha sozinha. Funciona com mouse, mesa digitalizadora ou toque.</div></div>`;
+  if (!isRoot) h += `<div class="p-sec"><div class="p-title">Linha do ramo</div>
+    <div class="p-hint" style="margin-top:0">${n.line ? '<b>Desenhada à mão.</b>' : 'Automática (em chave).'} Para desenhar, ative a <b>Caneta</b> (tecla D) e trace do tópico pai até este.</div>
+    ${n.line ? '<div class="acts"><button class="btn small" data-act="linedel">Voltar à linha automática</button></div>' : ''}</div>`;
   h += `<div class="p-sec"><div class="p-title">Ações</div><div class="acts">
     <button class="btn small" data-act="child">+ Filho (Tab)</button>
     <button class="btn small" data-act="sib">+ Irmão (Enter)</button>
@@ -1235,6 +1343,9 @@ panel.addEventListener('click', e => {
     if (!url) { toast('Digite um endereço válido, como https://exemplo.com'); $('#lnkUrl').focus(); return; }
     mutate(() => { n.links.push({ title: $('#lnkTitle').value.trim(), url }); });
   }
+  else if (act === 'ink') openInkPad(id);
+  else if (act === 'inkdel') mutate(() => { n.ink = null; });
+  else if (act === 'linedel') mutate(() => { n.line = null; });
   else if (act === 'child') addChild(id);
   else if (act === 'sib') addSibling(id);
   else if (act === 'del') deleteNode(id);
@@ -1308,14 +1419,15 @@ function showBanner() {
 function openSettings() {
   dialog({
     title: 'Configurações',
-    html: `<label class="opt"><input type="checkbox" id="setCount" ${S.settings.showCount ? 'checked' : ''}> Mostrar o número de filhos no botão dos ramos fechados</label>
-      <label class="opt"><input type="checkbox" id="setBanner" ${S.settings.banner ? 'checked' : ''}> Mostrar o aviso sobre limpar os dados do navegador</label>
+    html: `<label class="opt"><input type="checkbox" id="setHome" ${S.settings.home !== false ? 'checked' : ''}> Mostrar a tela inicial ao abrir o Ramifica</label>
+      <label class="opt"><input type="checkbox" id="setCount" ${S.settings.showCount ? 'checked' : ''}> Mostrar o número de filhos no botão dos ramos fechados</label>
+      <label class="opt" ${TAURI ? 'hidden' : ''}><input type="checkbox" id="setBanner" ${S.settings.banner ? 'checked' : ''}> Mostrar o aviso sobre limpar os dados do navegador</label>
       <div style="height:10px"></div>${STORAGE_WARN}`,
-    buttons: [{ text: 'Fechar', kind: 'primary', value: b => ({ c: b.querySelector('#setCount').checked, w: b.querySelector('#setBanner').checked }) }],
+    buttons: [{ text: 'Fechar', kind: 'primary', value: b => ({ c: b.querySelector('#setCount').checked, w: b.querySelector('#setBanner').checked, h: b.querySelector('#setHome').checked }) }],
   }).then(v => {
     if (!v) return;
-    S.settings.showCount = v.c; S.settings.banner = v.w; saveSettings();
-    if (v.w) showBanner(); else $('#banner').hidden = true;
+    S.settings.showCount = v.c; S.settings.banner = v.w; S.settings.home = v.h; saveSettings();
+    if (v.w && !TAURI && !homeOpen()) showBanner(); else $('#banner').hidden = true;
     render({ animate: false });
   });
 }
@@ -1331,6 +1443,8 @@ function openHelp() {
       <span><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>M</kbd></span><span>Negrito / marca-texto no trecho selecionado (durante a edição)</span>
       <span><kbd>Ctrl</kbd>+<kbd>V</kbd></span><span>Cola imagem no tópico selecionado (um link vira link do tópico; uma lista abre “Colar roteiro”)</span>
       <span>Setas</span><span>Navegam entre os tópicos · <kbd>Espaço</kbd> abre/fecha o ramo</span>
+      <kbd>D</kbd><span>Caneta: arraste de um tópico para fora e desenhe um novo ramo (ele já abre o bloco de escrita à mão). Trace até um filho para redesenhar a linha dele</span>
+      <kbd>W</kbd><span>Escreve à mão no tópico selecionado</span>
       <kbd>P</kbd><span>Modo apresentação: <kbd>→</kbd> ou <kbd>Espaço</kbd> avança, <kbd>←</kbd> volta, <kbd>Esc</kbd> sai</span>
       <span>Mouse</span><span>Arraste o fundo para mover · roda para zoom · arraste um tópico para mudar a ordem ou o pai</span>
       </div><div style="height:14px"></div>${STORAGE_WARN}`,
@@ -1400,6 +1514,7 @@ function openScript(prefill) {
         M.root.collapsed = false;
       }, { render: { focus: 'all' } });
       setSel(null);
+      if (M.name === 'Novo roteiro') renameCurrent(plain(M.root.text).slice(0, 80) || 'Novo roteiro');
     }
     toast(`${items.reduce((s, n) => s + countNodes(n), 0)} tópicos criados.`);
   });
@@ -1438,7 +1553,8 @@ const DB = {
   /* grava o mapa; as imagens ficam num depósito separado e só as novas são gravadas */
   putMap(m, imgIds) {
     const rec = { id: m.id, name: m.name, created: m.created, updated: m.updated, root: m.root, imgs: Object.keys(m.images) };
-    const info = { id: m.id, name: m.name, updated: m.updated, created: m.created, count: countNodes(m.root) };
+    const cov = m.images[m.root.images[0]];
+    const info = { id: m.id, name: m.name, updated: m.updated, created: m.created, count: countNodes(m.root), cover: cov ? (cov.thumb || cov.data) : null };
     return this.req(['maps', 'info', 'images'], 'readwrite', ([a, b, c]) => {
       a.put(rec); b.put(info);
       for (const id of imgIds) if (m.images[id]) c.put(m.images[id], m.id + '|' + id);
@@ -1530,74 +1646,6 @@ async function openMap(m, persisted) {
 }
 function newMapObj(name) { return { id: uid(), name, created: Date.now(), updated: Date.now(), images: {}, root: newNode('Tema central') }; }
 
-/* ---------------- gaveta “Meus mapas” ---------------- */
-async function openDrawer() {
-  await flushSave();
-  closeDrawer();
-  const dr = document.createElement('div'); dr.id = 'drawer';
-  dr.innerHTML = `<div class="dh"><span>Meus mapas</span><button class="x" data-a="close">×</button></div><div class="db"><div class="acts" style="margin-bottom:12px"><button class="btn primary small" data-a="new">+ Novo mapa</button><button class="btn small" data-a="example">Criar mapa de exemplo</button></div>${STORAGE_WARN}<div id="mapList">Carregando…</div></div>`;
-  document.body.appendChild(dr);
-  const back = document.createElement('div'); back.id = 'drawerBack'; back.style.cssText = 'position:fixed;inset:0;z-index:79;background:rgba(0,0,0,.35)';
-  back.onclick = closeDrawer; document.body.appendChild(back);
-  dr.addEventListener('click', drawerClick);
-  refreshDrawer();
-}
-function closeDrawer() { $('#drawer')?.remove(); $('#drawerBack')?.remove(); }
-async function refreshDrawer() {
-  const box = $('#mapList'); if (!box) return;
-  let list = [];
-  try { list = await DB.list(); } catch (e) { box.innerHTML = '<p>Não foi possível ler os mapas salvos.</p>'; return; }
-  list.sort((a, b) => b.updated - a.updated);
-  box.innerHTML = list.map(m => `<div class="mapItem ${m.id === M.id ? 'cur' : ''}" data-id="${m.id}" data-a="open">
-    <div class="n">${esc(m.name)}</div><div class="m">${m.count} tópicos · atualizado em ${fmtDate(m.updated)}${m.id === M.id ? ' · <b style="color:#ffd23f">aberto</b>' : ''}</div>
-    <div class="ma"><button data-a="rename">Renomear</button><button data-a="dup">Duplicar</button><button data-a="export">Salvar cópia</button><button class="del" data-a="del">Apagar</button></div></div>`).join('') || '<p style="color:#777">Nenhum mapa salvo.</p>';
-}
-async function drawerClick(e) {
-  const b = e.target.closest('[data-a]'); if (!b) return;
-  const a = b.dataset.a, item = b.closest('.mapItem'), id = item && item.dataset.id;
-  e.stopPropagation();
-  if (a === 'close') return closeDrawer();
-  if (a === 'new') {
-    const name = await askText('Novo mapa', 'Nome do novo mapa:', 'Novo mapa', 'Criar');
-    if (!name) return;
-    const m = newMapObj(name); m.root.text = esc(name);
-    await flushSave(); await DB.putAll(m); closeDrawer(); await openMap(m, true); setSel(M.root.id);
-    toast('Mapa criado. Pressione <b>Tab</b> para adicionar tópicos.');
-    return;
-  }
-  if (a === 'example') { const m = makeExample(); await flushSave(); await DB.putAll(m); closeDrawer(); await openMap(m, true); return; }
-  if (!id) return;
-  if (a === 'open') { if (id !== M.id) { const m = await DB.getFull(id); if (m) await openMap(m, true); } closeDrawer(); return; }
-  if (a === 'rename') {
-    await flushSave();
-    const cur = id === M.id ? M : await DB.getFull(id);
-    const name = await askText('Renomear mapa', 'Novo nome:', cur.name, 'Renomear'); if (!name) return;
-    if (id === M.id) renameCurrent(name); else { cur.name = name; if (cur.legacy) { delete cur.legacy; await DB.putAll(cur); } else await DB.putMap(cur, []); }
-    refreshDrawer(); return;
-  }
-  if (a === 'dup') {
-    await flushSave();
-    const m = await DB.getFull(id); if (!m) return;
-    delete m.legacy;
-    const name = m.name; m.id = uid(); m.name = name + ' (cópia)'; m.created = m.updated = Date.now();
-    await DB.putAll(m); toast('Mapa duplicado.'); refreshDrawer(); return;
-  }
-  if (a === 'export') { await flushSave(); const m = id === M.id ? M : await DB.getFull(id); if (m) exportMap(m); return; }
-  if (a === 'del') {
-    const info = (await DB.list()).find(x => x.id === id);
-    const ok = await askConfirm('Apagar mapa', `Tem certeza que deseja apagar <b>“${esc(info ? info.name : '')}”</b>? Isso não pode ser desfeito. Se quiser guardar, use “Salvar cópia” antes.`, 'Apagar');
-    if (!ok) return;
-    if (id === M.id) { clearTimeout(saveT); dirty = false; }
-    await DB.del(id);
-    if (id === M.id) {
-      const list = (await DB.list()).sort((x, y) => y.updated - x.updated);
-      let m = list.length ? await DB.getFull(list[0].id) : null;
-      if (!m) { m = newMapObj('Novo mapa'); await DB.putAll(m); }
-      await openMap(m, true);
-    }
-    toast('Mapa apagado.'); refreshDrawer();
-  }
-}
 function renameCurrent(name) { M.name = name; $('#mapName').textContent = name; document.title = name + ' — Ramifica'; markDirty(); }
 
 /* ---------------- salvar / abrir cópia ---------------- */
@@ -1653,7 +1701,7 @@ async function importText(txt) {
     normalizeMap(m);
     await DB.putAll(m);
     await openMap(m, true);
-    closeDrawer();
+    closeHome();
     toast(`Cópia “${esc(m.name)}” aberta.`);
   } catch (e) {
     console.error(e);
@@ -1801,14 +1849,451 @@ function makeExample() {
       N('Cole imagens com **Ctrl+V** ou arraste arquivos para o mapa'),
       N('Use ==Colar roteiro== para transformar uma lista em mapa'),
     ]),
+    N('', { collapsed: true, ink: handwrite('dicas!', { seed: 3 }), line: wavyLine() }, [
+      N('Ative a **Caneta** (tecla **D**) e arraste de um tópico para fora: nasce um ==ramo desenhado==', { line: wavyLine() }),
+      N('Escreva à mão com **W** ou pelo painel do tópico'),
+      N('Na apresentação, a escrita ==se desenha sozinha==', { ink: null }),
+    ]),
   ]);
   return { id: uid(), name: 'Exemplo — Como funciona o sono', created: Date.now(), updated: Date.now(), images, root };
 }
 
 /* =====================================================================
+   CANETA: ramos desenhados à mão e textos escritos à mão
+   ===================================================================== */
+const INK_COLORS = [['#ffffff', 'Branco'], ['branch', 'Cor do ramo'], ['#ffe14a', 'Amarelo'], ['#ff4d5e', 'Vermelho'], ['#4da3ff', 'Azul']];
+const INK_SIZES = [[3, 'Fina'], [5, 'Média'], [8, 'Grossa']];
+const PAD_W = 1000, PAD_H = 380;
+const r1 = v => Math.round(v * 10) / 10;
+
+/* caminho suave (curvas pelos pontos médios) a partir de [x,y,x,y,...] */
+function smoothPath(p) {
+  const n = p.length / 2;
+  if (n < 1) return '';
+  if (n === 1) return `M${p[0]},${p[1]}l0.01,0`;
+  let d = `M${p[0]},${p[1]}`;
+  if (n === 2) return d + `L${p[2]},${p[3]}`;
+  for (let i = 1; i < n - 1; i++) {
+    const x = p[2 * i], y = p[2 * i + 1];
+    d += `Q${x},${y} ${r1((x + p[2 * i + 2]) / 2)},${r1((y + p[2 * i + 3]) / 2)}`;
+  }
+  return d + `L${p[2 * n - 2]},${p[2 * n - 1]}`;
+}
+function normInk(k) {
+  if (!k || !Array.isArray(k.strokes)) return null;
+  const strokes = k.strokes.filter(s => s && Array.isArray(s.p) && s.p.length >= 2).slice(0, 3000).map(s => {
+    const p = s.p.map(v => Math.round(+v || 0)); if (p.length % 2) p.pop();
+    return { c: s.c === 'branch' || /^#[0-9a-f]{3,8}$/i.test(s.c || '') ? s.c : '#ffffff', s: clamp(+s.s || 4, 1, 30), p };
+  }).filter(s => s.p.length >= 2);
+  const box = [+k.x, +k.y, +k.w, +k.h];
+  if (!strokes.length || box.some(v => !isFinite(v)) || box[2] <= 0 || box[3] <= 0) return null;
+  return { id: typeof k.id === 'string' ? k.id : uid(), x: box[0], y: box[1], w: box[2], h: box[3], strokes };
+}
+function normLine(l) {
+  if (!l || !Array.isArray(l.pts) || l.pts.length < 4) return null;
+  const pts = l.pts.slice(0, 800).map(v => clamp(+v || 0, -3, 3)); if (pts.length % 2) pts.pop();
+  return { pts };
+}
+function inkFromStrokes(strokes) {
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity, mw = 0;
+  for (const s of strokes) { mw = Math.max(mw, s.s); for (let i = 0; i < s.p.length; i += 2) { x1 = Math.min(x1, s.p[i]); x2 = Math.max(x2, s.p[i]); y1 = Math.min(y1, s.p[i + 1]); y2 = Math.max(y2, s.p[i + 1]); } }
+  const pad = mw / 2 + 4;
+  return { id: uid(), x: Math.floor(x1 - pad), y: Math.floor(y1 - pad), w: Math.ceil(x2 - x1 + pad * 2), h: Math.ceil(y2 - y1 + pad * 2), strokes };
+}
+const inkScale = d => d === 0 ? 0.62 : d === 1 ? 0.46 : 0.36;
+/* desenho vetorial: fica nítido em qualquer zoom e pode “se desenhar” na apresentação */
+function inkSVG(ink, d, branchColor, maxW) {
+  const k = Math.min(inkScale(d), (maxW || (d === 0 ? 460 : 440)) / ink.w);
+  const W = Math.max(8, Math.round(ink.w * k)), H = Math.max(8, Math.round(ink.h * k));
+  const total = ink.strokes.reduce((s, st) => s + st.p.length, 0) || 1;
+  const T = clamp(total / 220, 0.6, 1.6);           // duração total do desenho
+  let acc = 0;
+  const paths = ink.strokes.map(st => {
+    const t = acc / total * T, dur = Math.max(0.08, st.p.length / total * T); acc += st.p.length;
+    const c = st.c === 'branch' ? branchColor : st.c;
+    return `<path pathLength="1" d="${smoothPath(st.p)}" stroke="${esc(c)}" stroke-width="${st.s}" style="--t:${t.toFixed(2)}s;--d:${dur.toFixed(2)}s"/>`;
+  }).join('');
+  return `<svg class="ink" width="${W}" height="${H}" viewBox="${ink.x} ${ink.y} ${ink.w} ${ink.h}" aria-label="Escrita à mão">${paths}</svg>`;
+}
+/* linha do ramo desenhada à mão: o formato é guardado em relação à corda (início→fim),
+   e reaplicado entre as posições automáticas do pai e do filho */
+function handPath(x1, y1, x2, y2, pts) {
+  const dx = x2 - x1, dy = y2 - y1, out = [];
+  for (let i = 0; i < pts.length; i += 2) { const u = pts[i], v = pts[i + 1]; out.push(r1(x1 + u * dx - v * dy), r1(y1 + u * dy + v * dx)); }
+  return smoothPath(out);
+}
+function strokeToLine(w) {
+  const n = w.length / 2; if (n < 2) return null;
+  const x0 = w[0], y0 = w[1], dx = w[w.length - 2] - x0, dy = w[w.length - 1] - y0, L2 = dx * dx + dy * dy;
+  if (L2 < 100) return null;
+  const step = Math.max(1, Math.ceil(n / 90)), pts = [];
+  for (let i = 0; i < n; i += step) {
+    const rx = w[2 * i] - x0, ry = w[2 * i + 1] - y0;
+    pts.push(Math.round((rx * dx + ry * dy) / L2 * 1000) / 1000, Math.round(clamp((-rx * dy + ry * dx) / L2, -0.6, 0.6) * 1000) / 1000);
+  }
+  pts.push(1, 0);
+  pts[0] = 0; pts[1] = 0;
+  return { pts };
+}
+
+/* ---------------- modo caneta ---------------- */
+const penLayer = $('#penLayer'), penPath = penLayer.querySelector('path');
+let PEN = null;
+function setPen(on) {
+  on = !!on && S.mode === 'edit';
+  if (on && S.editing) finishEdit(true);
+  S.pen = on;
+  document.body.classList.toggle('pen', on);
+  $('#bPen').classList.toggle('on', on);
+  $('#penHint').hidden = !on;
+  if (!on) penCancel();
+}
+function penStart(e) {
+  if (S.editing) finishEdit(true);
+  closeLinkPop();
+  const nodeEl = e.target.closest('.node');
+  PEN = { from: nodeEl && els.has(nodeEl.dataset.id) ? nodeEl.dataset.id : null, pts: [e.clientX, e.clientY], len: 0 };
+  try { stage.setPointerCapture(e.pointerId); } catch (_) { }
+  penPath.setAttribute('d', smoothPath(PEN.pts));
+  penPath.style.stroke = PEN.from ? IDX.get(PEN.from).color : '#888';
+  e.preventDefault();
+}
+function penMove(e) {
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of (evs.length ? evs : [e])) {
+    const lx = PEN.pts[PEN.pts.length - 2], ly = PEN.pts[PEN.pts.length - 1];
+    const dd = Math.hypot(ev.clientX - lx, ev.clientY - ly);
+    if (dd < 2) continue;
+    PEN.len += dd; PEN.pts.push(ev.clientX, ev.clientY);
+  }
+  penPath.setAttribute('d', smoothPath(PEN.pts));
+}
+function penCancel() { PEN = null; penPath.setAttribute('d', ''); }
+function penEnd(e) {
+  const p = PEN; penCancel();
+  if (!p) return;
+  if (p.len < 14) { setSel(p.from); return; }                  // traço curto = clique
+  if (!p.from) { toast('Comece o traço <b>em cima de um tópico</b> para criar um ramo.'); return; }
+  const c = S.cam, world = p.pts.map((v, i) => i % 2 ? (v - c.y) / c.s : (v - c.x) / c.s);
+  const line = strokeToLine(world);
+  if (!line) return;
+  const ex = p.pts[p.pts.length - 2], ey = p.pts[p.pts.length - 1];
+  const endEl = document.elementFromPoint(ex, ey)?.closest('.node');
+  const to = endEl && endEl.dataset.id;
+  const parent = node(p.from);
+  if (to && to !== p.from && IDX.has(to)) {
+    const ti = IDX.get(to);
+    if (ti.p && ti.p.id === p.from) { mutate(() => { ti.n.line = line; }); setSel(to); toast('Ramo redesenhado à mão.'); return; }
+    if (to === M.root.id || isDesc(p.from, to)) { toast('Não dá para ligar a este tópico.'); return; }
+    mutate(() => { ti.p.children.splice(ti.i, 1); parent.children.push(ti.n); parent.collapsed = false; ti.n.line = line; });
+    setSel(to); toast('Tópico movido para o novo ramo.'); return;
+  }
+  // novo tópico: a ordem entre os irmãos segue a altura onde o traço terminou
+  const wy = world[world.length - 1];
+  let idx = 0;
+  if (!parent.collapsed) for (const k of parent.children) { const r = els.get(k.id); if (r && r.ty + r.h / 2 < wy) idx++; }
+  else idx = parent.children.length;
+  const nn = newNode(''); nn.line = line;
+  mutate(() => { parent.children.splice(idx, 0, nn); parent.collapsed = false; });
+  S.newNode = nn.id; setSel(nn.id); render({ focus: { ensure: nn.id } });
+  openInkPad(nn.id, { isNew: true });
+}
+
+/* ---------------- bloco de escrita à mão ---------------- */
+let padPrefs = { c: '#ffffff', s: 5 };
+function openInkPad(id, opts = {}) {
+  const n = node(id); if (!n || S.mode !== 'edit') return;
+  if (S.editing) finishEdit(true);
+  const info = IDX.get(id), color = info.color;
+  let strokes = [];
+  if (n.ink) {   // centraliza a escrita existente no bloco
+    const ox = Math.round((PAD_W - n.ink.w) / 2 - n.ink.x), oy = Math.round((PAD_H - n.ink.h) / 2 - n.ink.y);
+    strokes = n.ink.strokes.map(s => ({ c: s.c, s: s.s, p: s.p.map((v, i) => v + (i % 2 ? oy : ox)) }));
+  }
+  const done = [];   // traços desfeitos (para refazer)
+  const back = document.createElement('div'); back.className = 'back';
+  const isRoot = info.d === 0;
+  back.innerHTML = `<div class="dlg pad" role="dialog">
+    <h2>✍️ Escrever à mão <span style="color:#777;font-weight:500;font-size:14px">— ${isRoot ? 'tópico central' : info.d === 1 ? 'ramo principal' : 'tópico'}</span></h2>
+    <div class="padbar">
+      <div class="grp"><span class="lbl">Cor</span>${INK_COLORS.map(([c, nm]) => `<button class="chip${c === 'branch' ? ' br' : ''}" data-c="${c}" title="${nm}" style="background:${c === 'branch' ? color : c}"></button>`).join('')}</div>
+      <div class="grp"><span class="lbl">Traço</span>${INK_SIZES.map(([s, nm]) => `<button class="szb" data-s="${s}" title="${nm}"><i style="height:${s}px"></i></button>`).join('')}</div>
+      <div class="grp" style="margin-left:auto"><button class="btn small" data-p="undo" title="Desfazer traço (Ctrl+Z)">↶ Desfazer</button><button class="btn small" data-p="redo" title="Refazer traço (Ctrl+Y)">↷ Refazer</button><button class="btn small" data-p="clear">Limpar</button></div>
+    </div>
+    <div class="padarea"><svg viewBox="0 0 ${PAD_W} ${PAD_H}"></svg><div class="padhint">Escreva aqui com o mouse, a caneta ou o dedo</div></div>
+    <div class="a">${opts.isNew || !n.ink ? '<button class="btn" data-p="type" style="margin-right:auto">⌨️ Digitar texto em vez disso</button>' : ''}
+      <button class="btn" data-p="cancel">Cancelar</button><button class="btn primary" data-p="ok">Concluir (Enter)</button></div></div>`;
+  document.body.appendChild(back);
+  const svg = back.querySelector('svg'), hint = back.querySelector('.padhint');
+  const syncTools = () => {
+    back.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.c === padPrefs.c));
+    back.querySelectorAll('.szb').forEach(b => b.classList.toggle('on', +b.dataset.s === padPrefs.s));
+  };
+  const paint = () => {
+    svg.innerHTML = strokes.map(s => `<path d="${smoothPath(s.p)}" stroke="${s.c === 'branch' ? color : s.c}" stroke-width="${s.s}"/>`).join('');
+    hint.hidden = strokes.length > 0;
+  };
+  syncTools(); paint();
+  let cur = null, curPath = null;
+  const pt = e => { const b = svg.getBoundingClientRect(); return [Math.round((e.clientX - b.left) * PAD_W / b.width), Math.round((e.clientY - b.top) * PAD_H / b.height)]; };
+  svg.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); svg.setPointerCapture(e.pointerId);
+    const size = e.pointerType === 'pen' && e.pressure > 0 ? Math.round(padPrefs.s * (0.55 + e.pressure) * 10) / 10 : padPrefs.s;
+    cur = { c: padPrefs.c, s: size, p: pt(e) }; done.length = 0;
+    curPath = document.createElementNS(SVGNS, 'path');
+    curPath.setAttribute('stroke', cur.c === 'branch' ? color : cur.c); curPath.setAttribute('stroke-width', cur.s);
+    curPath.setAttribute('d', smoothPath(cur.p));
+    svg.appendChild(curPath); hint.hidden = true;
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!cur) return;
+    for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) {
+      const [x, y] = pt(ev), lx = cur.p[cur.p.length - 2], ly = cur.p[cur.p.length - 1];
+      if (Math.hypot(x - lx, y - ly) >= 1.5) cur.p.push(x, y);
+    }
+    curPath.setAttribute('d', smoothPath(cur.p));
+  });
+  const endStroke = () => { if (!cur) return; strokes.push(cur); cur = null; curPath = null; };
+  svg.addEventListener('pointerup', endStroke); svg.addEventListener('pointercancel', endStroke);
+
+  const close = () => { back.remove(); document.removeEventListener('keydown', key, true); };
+  const finish = action => {
+    endStroke(); close();
+    const wasNew = !!opts.isNew;
+    if (action === 'type') { startEdit(id, wasNew); return; }
+    if (action === 'cancel' || (action === 'ok' && !strokes.length && !n.ink)) {
+      if (wasNew && !plain(n.text) && !n.images.length) { S.newNode = null; U.pop(); updateUndoBtns(); deleteNode(id, true); }
+      return;
+    }
+    const ink = strokes.length ? inkFromStrokes(strokes) : null;
+    const apply = () => { n.ink = ink; };
+    if (wasNew) { apply(); markDirty(); } else { pushUndo(); apply(); markDirty(); }
+    S.newNode = null;
+    const r = els.get(id); if (r) r.drawUntil = performance.now() + 2600;
+    render(); renderPanel();
+  };
+  const key = e => {
+    const k = e.key.toLowerCase();
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish('cancel'); }
+    else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish('ok'); }
+    else if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); if (strokes.length) { done.push(strokes.pop()); paint(); } }
+    else if ((e.ctrlKey || e.metaKey) && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); e.stopPropagation(); if (done.length) { strokes.push(done.pop()); paint(); } }
+  };
+  document.addEventListener('keydown', key, true);
+  back.addEventListener('click', e => {
+    const c = e.target.closest('.chip'), s = e.target.closest('.szb'), b = e.target.closest('[data-p]');
+    if (c) { padPrefs.c = c.dataset.c; syncTools(); }
+    else if (s) { padPrefs.s = +s.dataset.s; syncTools(); }
+    else if (b) {
+      const p = b.dataset.p;
+      if (p === 'undo') { if (strokes.length) { done.push(strokes.pop()); paint(); } }
+      else if (p === 'redo') { if (done.length) { strokes.push(done.pop()); paint(); } }
+      else if (p === 'clear') { done.push(...strokes.reverse()); strokes = []; paint(); }
+      else finish(p);
+    }
+  });
+}
+
+/* letras manuscritas do mapa de exemplo (desenhadas por fórmulas, com leve tremor) */
+function handwrite(word, opts = {}) {
+  const E = opts.size || 120, slant = 0.2, strokes = [];
+  const arc = (cx, cy, rx, ry, a0, a1, n = 28) => { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return o; };
+  const lin = (x0, y0, x1, y1, n = 10) => { const o = []; for (let i = 0; i <= n; i++) o.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]); return o; };
+  const curve = pts => { const o = []; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)]; for (let t = 0; t < 1; t += 0.125) { const t2 = t * t, t3 = t2 * t; o.push([0, 1].map(k => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3))); } } o.push(pts[pts.length - 1]); return o; };
+  const G = {
+    d: { w: .62, s: [arc(.25, .76, .23, .25, -.35, -2 * Math.PI + .1), curve([[.48, .02], [.47, .5], [.48, .92], [.56, 1.0]])] },
+    i: { w: .26, s: [curve([[.04, .55], [.07, .8], [.08, .97], [.16, 1.0]]), lin(.07, .3, .08, .31, 2)] },
+    c: { w: .5, s: [arc(.24, .76, .22, .25, -.75, -2 * Math.PI + .6)] },
+    a: { w: .62, s: [arc(.25, .76, .23, .25, -.35, -2 * Math.PI + .1), curve([[.48, .52], [.47, .8], [.49, .96], [.57, 1.0]])] },
+    s: { w: .5, s: [curve([[.4, .56], [.22, .5], [.06, .6], [.2, .74], [.4, .84], [.3, 1.0], [.02, .95]])] },
+    '!': { w: .3, s: [lin(.1, .06, .08, .76, 14), lin(.075, .96, .08, .965, 2)] },
+  };
+  let x = 0, seed = opts.seed || 1;
+  for (const ch of word) {
+    const g = G[ch]; if (!g) { x += .35; continue; }
+    for (const st of g.s) {
+      const p = [];
+      st.forEach(([gx, gy], i) => {
+        const jx = Math.sin(seed + i * .7) * .012, jy = Math.cos(seed * 1.3 + i * .5) * .012;
+        const X = (x + gx + (1 - gy) * slant + jx) * E, Y = (gy + jy) * E;
+        const px = Math.round(X), py = Math.round(Y);
+        if (!p.length || Math.hypot(px - p[p.length - 2], py - p[p.length - 1]) >= 2) p.push(px, py);
+      });
+      strokes.push({ c: ch === '!' ? '#ffe14a' : (opts.color || '#ffffff'), s: opts.width || 7, p });
+      seed += 1.7;
+    }
+    x += g.w;
+  }
+  return inkFromStrokes(strokes);
+}
+function wavyLine() {
+  const pts = [];
+  for (let i = 0; i <= 30; i++) { const u = i / 30; pts.push(Math.round(u * 1000) / 1000, Math.round((0.09 * Math.sin(Math.PI * u) * Math.sin(2.6 * Math.PI * u) + 0.03 * Math.sin(9 * u) * Math.sin(Math.PI * u)) * 1000) / 1000); }
+  pts[pts.length - 1] = 0; return { pts };
+}
+
+/* =====================================================================
+   TELA INICIAL
+   ===================================================================== */
+const APP_VERSION = '1.1.0';
+const homeOpen = () => !!$('#home');
+function relTime(t) {
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return 'agora mesmo';
+  if (s < 3600) return `há ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `há ${Math.floor(s / 3600)} h`;
+  if (s < 172800) return 'ontem';
+  return 'em ' + new Date(t).toLocaleDateString('pt-BR');
+}
+function cardArt(id) {
+  let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const cs = [0, 1, 2].map(i => COLORS[(h >> (i * 3)) % COLORS.length]);
+  const ys = [48, 90, 132];
+  return `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><rect width="320" height="180" fill="#161616"/>
+    <rect x="34" y="66" width="74" height="48" rx="10" fill="#222" stroke="#333"/>
+    ${cs.map((c, i) => `<path d="${bracePath(112, 90, 172, ys[i])}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+      <rect x="178" y="${ys[i] - 6}" width="${70 + ((h >> (i + 4)) % 50)}" height="12" rx="6" fill="#fff" opacity=".75"/>`).join('')}
+  </svg>`;
+}
+const ICON = {
+  rename: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  dup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></svg>',
+  export: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+};
+const HERO_ART = `<svg class="hero-art" viewBox="0 0 560 380" aria-hidden="true">
+  <defs>
+    <linearGradient id="hcov" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14204a"/><stop offset="1" stop-color="#3b1b4f"/></linearGradient>
+    ${COLORS.map((c, i) => `<linearGradient id="hg${i}" gradientUnits="userSpaceOnUse" x1="200" x2="292"><stop offset="0" stop-color="${mix(c, '#111111', .75)}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')}
+  </defs>
+  <g class="h-root"><rect x="16" y="140" width="176" height="99" rx="16" fill="url(#hcov)" stroke="rgba(255,255,255,.14)"/>
+    <circle cx="150" cy="176" r="18" fill="#fff2c6"/><circle cx="159" cy="170" r="16" fill="#25184d"/>
+    <rect x="44" y="254" width="120" height="13" rx="6.5" fill="#fff"/></g>
+  ${[46, 112, 190, 268, 334].map((y, i) => `
+    <path class="h-ln" style="--i:${i}" pathLength="1" d="${bracePath(200, 190, 286, y)}" fill="none" stroke="url(#hg${i})" stroke-width="5" stroke-linecap="round"/>
+    <rect class="h-bar" style="--i:${i}" x="292" y="${y - 7}" width="${[150, 120, 170, 110, 140][i]}" height="14" rx="7" fill="#f2f2f2"/>`).join('')}
+  <path class="h-ln h-hand" style="--i:5" pathLength="1" d="M447 112c10-6 16 4 24-4s12-12 22-2 14 8 24-6" fill="none" stroke="url(#hg1)" stroke-width="4.5" stroke-linecap="round"/>
+  <path class="h-ink" style="--i:6" pathLength="1" d="M522 92c-6-8-18-4-17 6 1 9 13 9 17 0m1-14 1 22c1 4 4 4 6 2M538 89l1 13m-1-20v1m14 7c-4-3-11-1-11 5s7 7 11 4" fill="none" stroke="#ffe14a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
+async function openHome() {
+  await flushSave();
+  if (S.editing) finishEdit(true);
+  if (S.mode === 'present') exitPresent();
+  setPen(false); closeLinkPop();
+  closeHome();
+  const h = document.createElement('div'); h.id = 'home';
+  h.innerHTML = `<div class="hbg"><i class="g1"></i><i class="g2"></i><i class="g3"></i></div>
+  <div class="home-wrap">
+    <div class="home-top">
+      <div class="home-brand"><svg viewBox="0 0 32 32" width="34" height="34"><rect width="32" height="32" rx="8" fill="#1f1f1f"/><path d="M9 16h5q3 0 3-3V9q0-2 2-2h4M17 16v7q0 2 2 2h4M14 16h9" stroke="#ffd23f" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="8" cy="16" r="3" fill="#ff4d5e"/></svg>Ramifica</div>
+      <div class="acts" style="margin:0">
+        <button class="btn icon" data-a="help" title="Atalhos e ajuda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.5M12 17.5v.01"/></svg></button>
+        <button class="btn icon" data-a="settings" title="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+        ${M ? `<button class="btn" data-a="close" title="Voltar ao mapa (Esc)">Voltar ao mapa <span style="opacity:.6">→</span></button>` : ''}
+      </div>
+    </div>
+    <section class="home-hero">
+      <div>
+        <div class="eyebrow">Mapas mentais para apresentar e gravar vídeos</div>
+        <h1>Ideias que se abrem <span class="hl">enquanto você explica.</span></h1>
+        <p>Monte o roteiro em minutos, escreva à mão quando quiser e apresente com a câmera acompanhando cada ramo. Sem distrações na hora de gravar.</p>
+        <div class="home-actions">
+          <button class="btn primary" data-a="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Novo mapa</button>
+          <button class="btn" data-a="script"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4h10M9 9h10M13 14h6M13 19h6M5 4v15"/></svg>Colar roteiro</button>
+          <button class="btn" data-a="import">${ICON.export.replace('M12 4v11M7 10l5 5 5-5', 'M12 15V4M7 9l5-5 5 5')}Abrir cópia</button>
+          <button class="btn ghost" data-a="example">Ver exemplo</button>
+        </div>
+        <div class="home-keys"><span><kbd>Tab</kbd> filho</span><span><kbd>Enter</kbd> irmão</span><span><kbd>D</kbd> caneta</span><span><kbd>P</kbd> apresentar</span></div>
+      </div>
+      <div class="hero-box">${HERO_ART}</div>
+    </section>
+    <section>
+      <div class="home-sec-h"><h2>Seus mapas <span id="homeCount"></span></h2><input class="inp search" id="homeSearch" placeholder="Buscar mapa…" hidden></div>
+      <div class="cards" id="homeCards"><div class="m" style="color:#777">Carregando…</div></div>
+    </section>
+    <footer class="home-foot">${STORAGE_WARN}<div class="ver">Ramifica ${APP_VERSION}${TAURI ? '' : ' · versão para navegador'}</div></footer>
+  </div>`;
+  document.body.appendChild(h);
+  h.addEventListener('click', homeClick);
+  h.querySelector('#homeSearch').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    h.querySelectorAll('.card[data-id]').forEach(c => c.hidden = q && !c.dataset.name.includes(q));
+  });
+  refreshHome();
+}
+function closeHome() { $('#home')?.remove(); }
+async function refreshHome() {
+  const box = $('#homeCards'); if (!box) return;
+  let list = [];
+  try { list = await DB.list(); } catch (e) { box.innerHTML = '<p style="color:#888">Não foi possível ler os mapas salvos.</p>'; return; }
+  list.sort((a, b) => b.updated - a.updated);
+  $('#homeCount').textContent = list.length ? `(${list.length})` : '';
+  $('#homeSearch').hidden = list.length < 6;
+  box.innerHTML = list.map(m => `<div class="card ${M && m.id === M.id ? 'cur' : ''}" data-id="${m.id}" data-name="${esc(m.name.toLowerCase())}" data-a="open" tabindex="0">
+      <div class="ci">${m.cover ? `<img src="${m.cover}" alt="" loading="lazy" decoding="async">` : cardArt(m.id)}${M && m.id === M.id ? '<span class="badge">Continuar</span>' : ''}</div>
+      <div class="cb"><div class="n" title="${esc(m.name)}">${esc(m.name)}</div><div class="m">${m.count} ${m.count === 1 ? 'tópico' : 'tópicos'} · ${relTime(m.updated)}</div></div>
+      <div class="ca"><button data-a="rename" title="Renomear">${ICON.rename}</button><button data-a="dup" title="Duplicar">${ICON.dup}</button><button data-a="export" title="Salvar cópia">${ICON.export}</button><button class="del" data-a="del" title="Apagar">${ICON.del}</button></div>
+    </div>`).join('') + `<button class="ncard" data-a="new"><span>+</span>Novo mapa</button>`;
+}
+async function homeClick(e) {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, item = b.closest('.card[data-id]'), id = item && item.dataset.id;
+  e.stopPropagation();
+  if (a === 'close') return closeHome();
+  if (a === 'help') return openHelp();
+  if (a === 'settings') return openSettings();
+  if (a === 'import') return pickCopy();
+  if (a === 'new' || a === 'script') {
+    const name = a === 'new' ? await askText('Novo mapa', 'Nome do novo mapa:', 'Novo mapa', 'Criar') : 'Novo roteiro';
+    if (!name) return;
+    const m = newMapObj(name); m.root.text = esc(name);
+    await flushSave(); await DB.putAll(m); closeHome(); await openMap(m, true);
+    if (a === 'script') openScript();
+    else { setSel(M.root.id); toast('Mapa criado. Pressione <b>Tab</b> para adicionar tópicos ou <b>D</b> para desenhar ramos.', 3500); }
+    return;
+  }
+  if (a === 'example') { const m = makeExample(); await flushSave(); await DB.putAll(m); closeHome(); await openMap(m, true); return; }
+  if (!id) return;
+  if (a === 'open') { if (!M || id !== M.id) { const m = await DB.getFull(id); if (m) await openMap(m, true); } closeHome(); return; }
+  if (a === 'rename') {
+    await flushSave();
+    const cur = id === M.id ? M : await DB.getFull(id);
+    const name = await askText('Renomear mapa', 'Novo nome:', cur.name, 'Renomear'); if (!name) return;
+    if (id === M.id) { renameCurrent(name); await flushSave(); }
+    else { cur.name = name; if (cur.legacy) { delete cur.legacy; await DB.putAll(cur); } else await DB.putMap(cur, []); }
+    refreshHome(); return;
+  }
+  if (a === 'dup') {
+    await flushSave();
+    const m = await DB.getFull(id); if (!m) return;
+    delete m.legacy;
+    const name = m.name; m.id = uid(); m.name = name + ' (cópia)'; m.created = m.updated = Date.now();
+    await DB.putAll(m); toast('Mapa duplicado.'); refreshHome(); return;
+  }
+  if (a === 'export') { await flushSave(); const m = id === M.id ? M : await DB.getFull(id); if (m) exportMap(m); return; }
+  if (a === 'del') {
+    const info = (await DB.list()).find(x => x.id === id);
+    const ok = await askConfirm('Apagar mapa', `Tem certeza que deseja apagar <b>“${esc(info ? info.name : '')}”</b>? Isso não pode ser desfeito. Se quiser guardar, use “Salvar cópia” antes.`, 'Apagar');
+    if (!ok) return;
+    if (id === M.id) { clearTimeout(saveT); dirty = false; }
+    await DB.del(id);
+    if (id === M.id) {
+      const list = (await DB.list()).sort((x, y) => y.updated - x.updated);
+      let m = list.length ? await DB.getFull(list[0].id) : null;
+      if (!m) { m = newMapObj('Novo mapa'); await DB.putAll(m); }
+      await openMap(m, true);
+    }
+    toast('Mapa apagado.'); refreshHome();
+  }
+}
+
+/* =====================================================================
    BOTÕES E INÍCIO
    ===================================================================== */
-$('#bMaps').onclick = openDrawer;
+$('#bMaps').onclick = openHome;
+$('#brand').onclick = e => { if (!e.target.closest('#mapName')) openHome(); };
+$('#bPen').onclick = () => setPen(!S.pen);
 $('#bScript').onclick = () => openScript();
 $('#bExport').onclick = async () => { await flushSave(); exportMap(M); };
 $('#bImport').onclick = pickCopy;
@@ -1859,10 +2344,11 @@ async function boot() {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
   await openMap(m, persisted);
   if (!ok) { setSaveState('Sem salvamento automático', true); toast('Este navegador bloqueou o salvamento automático. Use “Salvar cópia” para não perder o trabalho.', 6000); }
-  if (!TAURI) showBanner();
   updateUndoBtns();
+  if (S.settings.home !== false && !/[?&]semInicio/.test(location.search)) openHome();
+  else if (!TAURI) showBanner();
 }
-window.__ramifica = { S, els, get M() { return M; }, render, flushSave, enterPresent, exitPresent, presNext, presPrev, undo, redo, parseScript, importFile, exportMap, DB, IDX: () => IDX };
+window.__ramifica = { openHome, closeHome, setPen, openInkPad, S, els, get M() { return M; }, render, flushSave, enterPresent, exitPresent, presNext, presPrev, undo, redo, parseScript, importFile, exportMap, DB, IDX: () => IDX };
 boot();
 </script>
 </body>

@@ -18,7 +18,7 @@ ok('modo apresentação', await b.ev(`return document.body.classList.contains('p
 ok('começa fechado', await b.ev(H + `return A.M.root.collapsed && A.els.size===1`), await b.ev(H + `return A.els.size`));
 await b.shot('20-apres-inicio');
 await b.key('ArrowRight', { wait: 600 });
-ok('passo 1 abre ramos principais', await b.ev(H + `return !A.M.root.collapsed && A.els.size===7`));
+ok('passo 1 abre ramos principais', await b.ev(H + `return !A.M.root.collapsed && A.els.size===A.M.root.children.length+1`));
 await b.key(' ', { wait: 600 });
 ok('passo 2 abre "Os ciclos do sono"', await b.ev(H + `return !A.M.root.children[0].collapsed`));
 ok('filhos na tela', await b.ev(H + `return A.M.root.children[0].children.every(c=>onScreen(c.id))`));
@@ -52,7 +52,7 @@ ok('recarregar mantém imagens', await b.ev(H + `return Object.keys(A.M.images).
 
 // --- salvar cópia
 await b.ev(`document.querySelector('#bExport').click()`); await sleep(1500);
-const dl = fs.existsSync(path.join(SCR, 'downloads')) ? fs.readdirSync(path.join(SCR, 'downloads')) : [];
+const dl = fs.existsSync(path.join(SCR, 'downloads')) ? fs.readdirSync(path.join(SCR, 'downloads')).filter(f => f.endsWith('.ramifica.json')) : [];
 ok('arquivo baixado', dl.length === 1 && dl[0].endsWith('.ramifica.json'), dl);
 const file = path.join(SCR, 'downloads', dl[0]);
 const data = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -60,22 +60,22 @@ ok('cópia contém imagens', Object.keys(data.mapa.images).length >= 6, Math.rou
 
 // --- lista de mapas: novo, renomear, duplicar, apagar
 await b.ev(`document.querySelector('#bMaps').click()`); await sleep(400);
-await b.ev(`document.querySelector('#drawer [data-a=new]').click()`); await sleep(300);
+await b.ev(`document.querySelector('#home [data-a=new]').click()`); await sleep(300);
 await b.ev(`document.querySelector('#dlgInp').value='Mapa Teste'; document.querySelector('.dlg .btn.primary').click()`); await sleep(800);
 ok('novo mapa criado e aberto', await b.ev(H + `return A.M.name==='Mapa Teste' && count()===1`));
 await b.ev(`document.querySelector('#bMaps').click()`); await sleep(500);
-ok('lista com 2 mapas', await b.ev(`return document.querySelectorAll('.mapItem').length`) === 2);
-await b.ev(`[...document.querySelectorAll('.mapItem')].find(x=>x.textContent.includes('Mapa Teste')).querySelector('[data-a=dup]').click()`); await sleep(600);
-ok('duplicar', await b.ev(`return document.querySelectorAll('.mapItem').length`) === 3);
-await b.ev(`[...document.querySelectorAll('.mapItem')].find(x=>x.textContent.includes('(cópia)')).querySelector('[data-a=rename]').click()`); await sleep(300);
+ok('lista com 2 mapas', await b.ev(`return document.querySelectorAll('.card[data-id]').length`) === 2);
+await b.ev(`[...document.querySelectorAll('.card[data-id]')].find(x=>x.textContent.includes('Mapa Teste')).querySelector('[data-a=dup]').click()`); await sleep(600);
+ok('duplicar', await b.ev(`return document.querySelectorAll('.card[data-id]').length`) === 3);
+await b.ev(`[...document.querySelectorAll('.card[data-id]')].find(x=>x.textContent.includes('(cópia)')).querySelector('[data-a=rename]').click()`); await sleep(300);
 await b.ev(`document.querySelector('#dlgInp').value='Renomeado'; document.querySelector('.dlg .btn.primary').click()`); await sleep(600);
-ok('renomear', await b.ev(`return [...document.querySelectorAll('.mapItem .n')].some(x=>x.textContent==='Renomeado')`));
-await b.ev(`[...document.querySelectorAll('.mapItem')].find(x=>x.textContent.includes('Renomeado')).querySelector('[data-a=del]').click()`); await sleep(300);
+ok('renomear', await b.ev(`return [...document.querySelectorAll('.card[data-id] .n')].some(x=>x.textContent==='Renomeado')`));
+await b.ev(`[...document.querySelectorAll('.card[data-id]')].find(x=>x.textContent.includes('Renomeado')).querySelector('[data-a=del]').click()`); await sleep(300);
 ok('pede confirmação', await b.ev(`return !!document.querySelector('.dlg .btn.danger')`));
 await b.shot('30-confirmar');
 await b.ev(`document.querySelector('.dlg .btn.danger').click()`); await sleep(600);
-ok('apagado', await b.ev(`return document.querySelectorAll('.mapItem').length`) === 2);
-await b.ev(`document.querySelector('#drawer [data-a=close]').click()`); await sleep(200);
+ok('apagado', await b.ev(`return document.querySelectorAll('.card[data-id]').length`) === 2);
+await b.ev(`document.querySelector('#home [data-a=close]').click()`); await sleep(200);
 
 // --- abrir cópia (no mapa vazio atual)
 const doc = await b.send('DOM.getDocument');

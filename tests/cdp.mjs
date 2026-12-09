@@ -7,7 +7,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SCR = path.join(HERE, '.tmp');
 fs.mkdirSync(SCR, { recursive: true });
 const CHROME = process.env.CHROME || ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p => fs.existsSync(p));
-export const FILE = pathToFileURL(path.join(HERE, '..', 'src', 'index.html')).href;
+export const FILE = pathToFileURL(path.join(HERE, '..', 'src', 'index.html')).href + '?semInicio';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 export { sleep };
 
